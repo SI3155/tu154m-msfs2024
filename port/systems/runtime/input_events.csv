@@ -1,0 +1,166 @@
+event,mask,note
+AXIS_ELEVATOR_SET,1,pitch stick -> yoke_pitch_ratio
+AXIS_AILERONS_SET,1,roll yoke -> yoke_roll_ratio
+AXIS_RUDDER_SET,1,rudder pedals -> yoke_heading_ratio
+ELEV_TRIM_UP,1,pitch trim switch up
+ELEV_TRIM_DN,1,pitch trim switch down
+AXIS_ELEV_TRIM_SET,1,pitch trim wheel axis
+AXIS_THROTTLE_SET,1,all-engine throttle axis
+AXIS_THROTTLE1_SET,1,engine 1 throttle axis
+AXIS_THROTTLE2_SET,1,engine 2 throttle axis
+AXIS_THROTTLE3_SET,1,engine 3 throttle axis
+THROTTLE_AXIS_SET_EX1,1,all-engine throttle axis (EX1)
+THROTTLE1_AXIS_SET_EX1,1,engine 1 throttle axis (EX1)
+THROTTLE2_AXIS_SET_EX1,1,engine 2 throttle axis (EX1)
+THROTTLE3_AXIS_SET_EX1,1,engine 3 throttle axis (EX1)
+THROTTLE_CUT,1,all throttles to idle / cancel reverse
+THROTTLE_INCR,1,nudge throttles forward
+THROTTLE_DECR,1,nudge throttles aft / reverse
+THROTTLE_REVERSE_THRUST_TOGGLE,1,toggle reverse mode on engines 1 and 3
+THROTTLE_REVERSE_THRUST_HOLD,1,hold reverse mode on engines 1 and 3
+AXIS_SPOILER_SET,1,speedbrake lever axis
+SPOILERS_SET,1,speedbrake lever set
+FLAPS_UP,1,flaps fully retracted
+FLAPS_DOWN,1,flaps fully extended (45 deg)
+FLAPS_INCR,1,next flap detent
+FLAPS_DECR,1,previous flap detent
+AXIS_FLAPS_SET,1,flap lever axis
+GEAR_TOGGLE,1,landing gear lever toggle
+GEAR_UP,1,landing gear lever up
+GEAR_DOWN,1,landing gear lever down
+AXIS_LEFT_BRAKE_SET,1,left toe brake axis (masked: Felis drives BRAKE LEFT POSITION alone)
+AXIS_RIGHT_BRAKE_SET,1,right toe brake axis (masked: Felis drives BRAKE RIGHT POSITION alone)
+BRAKES,1,symmetric wheel brakes key (masked)
+BRAKES_LEFT,1,left wheel brake key (masked)
+BRAKES_RIGHT,1,right wheel brake key (masked)
+PARKING_BRAKES,0,parking brake toggle key
+AP_MASTER,1,ABSU autopilot engage / disconnect toggle
+AUTOPILOT_ON,0,ABSU autopilot engage
+AUTOPILOT_OFF,0,ABSU autopilot disconnect
+AUTOPILOT_DISENGAGE_TOGGLE,1,ABSU yoke autopilot disconnect / alarm silence
+AUTOPILOT_DISENGAGE_SET,1,ABSU yoke autopilot disconnect set (non-zero disconnects)
+AUTO_THROTTLE_ARM,1,ABSU autothrottle arm / engage / disconnect toggle
+AUTO_THROTTLE_DISCONNECT,1,ABSU autothrottle disconnect
+AUTO_THROTTLE_TO_GA,1,ABSU go-around (TO/GA) pushbutton
+THROTTLE_SET,1,all throttles 0..16383
+THROTTLE_FULL,1,all throttles full
+INCREASE_THROTTLE,1,nudge throttles forward
+DECREASE_THROTTLE,1,nudge throttles aft
+THROTTLE_INCR_SMALL,1,small throttle step forward
+THROTTLE_DECR_SMALL,1,small throttle step aft
+THROTTLE_INCREASE_EX1,1,throttles increase (EX1, engine param)
+THROTTLE_DECREASE_EX1,1,throttles decrease (EX1, engine param)
+THROTTLE_INCREASE_SMALL_EX1,1,throttles increase_small (EX1, engine param)
+THROTTLE_DECREASE_SMALL_EX1,1,throttles decrease_small (EX1, engine param)
+THROTTLE_FULL_EX1,1,throttles full (EX1, engine param)
+THROTTLE_CUT_EX1,1,throttles cut (EX1, engine param)
+THROTTLE1_SET,1,engine 1 throttle 0..16383
+THROTTLE1_FULL,1,engine 1 throttle full
+THROTTLE1_CUT,1,engine 1 throttle cut
+THROTTLE1_INCR,1,engine 1 throttle incr
+THROTTLE1_DECR,1,engine 1 throttle decr
+THROTTLE1_INCR_SMALL,1,engine 1 throttle incr_small
+THROTTLE1_DECR_SMALL,1,engine 1 throttle decr_small
+THROTTLE1_FULL_EX1,1,engine 1 throttle full_ex1
+THROTTLE1_CUT_EX1,1,engine 1 throttle cut_ex1
+THROTTLE1_INCREASE_EX1,1,engine 1 throttle increase_ex1
+THROTTLE1_DECREASE_EX1,1,engine 1 throttle decrease_ex1
+THROTTLE1_INCREASE_SMALL_EX1,1,engine 1 throttle increase_small_ex1
+THROTTLE1_DECREASE_SMALL_EX1,1,engine 1 throttle decrease_small_ex1
+TOGGLE_THROTTLE1_REVERSE_THRUST,1,engine 1 reverse
+THROTTLE1_REVERSE_THRUST_HOLD,1,engine 1 reverse
+SET_THROTTLE_REVERSE_THRUST_ON,1,reverse on (engines 1 and 3)
+SET_THROTTLE_REVERSE_THRUST_OFF,1,reverse off (engines 1 and 3)
+SET_THROTTLE1_REVERSE_THRUST_ON,1,engine 1 reverse
+SET_THROTTLE1_REVERSE_THRUST_OFF,1,engine 1 reverse
+THROTTLE2_SET,1,engine 2 throttle 0..16383
+THROTTLE2_FULL,1,engine 2 throttle full
+THROTTLE2_CUT,1,engine 2 throttle cut
+THROTTLE2_INCR,1,engine 2 throttle incr
+THROTTLE2_DECR,1,engine 2 throttle decr
+THROTTLE2_INCR_SMALL,1,engine 2 throttle incr_small
+THROTTLE2_DECR_SMALL,1,engine 2 throttle decr_small
+THROTTLE2_FULL_EX1,1,engine 2 throttle full_ex1
+THROTTLE2_CUT_EX1,1,engine 2 throttle cut_ex1
+THROTTLE2_INCREASE_EX1,1,engine 2 throttle increase_ex1
+THROTTLE2_DECREASE_EX1,1,engine 2 throttle decrease_ex1
+THROTTLE2_INCREASE_SMALL_EX1,1,engine 2 throttle increase_small_ex1
+THROTTLE2_DECREASE_SMALL_EX1,1,engine 2 throttle decrease_small_ex1
+TOGGLE_THROTTLE2_REVERSE_THRUST,1,no reverser: swallowed
+THROTTLE2_REVERSE_THRUST_HOLD,1,no reverser: swallowed
+SET_THROTTLE2_REVERSE_THRUST_ON,1,no reverser: swallowed
+SET_THROTTLE2_REVERSE_THRUST_OFF,1,no reverser: swallowed
+THROTTLE3_SET,1,engine 3 throttle 0..16383
+THROTTLE3_FULL,1,engine 3 throttle full
+THROTTLE3_CUT,1,engine 3 throttle cut
+THROTTLE3_INCR,1,engine 3 throttle incr
+THROTTLE3_DECR,1,engine 3 throttle decr
+THROTTLE3_INCR_SMALL,1,engine 3 throttle incr_small
+THROTTLE3_DECR_SMALL,1,engine 3 throttle decr_small
+THROTTLE3_FULL_EX1,1,engine 3 throttle full_ex1
+THROTTLE3_CUT_EX1,1,engine 3 throttle cut_ex1
+THROTTLE3_INCREASE_EX1,1,engine 3 throttle increase_ex1
+THROTTLE3_DECREASE_EX1,1,engine 3 throttle decrease_ex1
+THROTTLE3_INCREASE_SMALL_EX1,1,engine 3 throttle increase_small_ex1
+THROTTLE3_DECREASE_SMALL_EX1,1,engine 3 throttle decrease_small_ex1
+TOGGLE_THROTTLE3_REVERSE_THRUST,1,engine 3 reverse
+THROTTLE3_REVERSE_THRUST_HOLD,1,engine 3 reverse
+SET_THROTTLE3_REVERSE_THRUST_ON,1,engine 3 reverse
+SET_THROTTLE3_REVERSE_THRUST_OFF,1,engine 3 reverse
+ELEVATOR_SET,1,pitch -> yoke ratio
+AILERON_SET,1,roll -> yoke ratio
+RUDDER_SET,1,yaw -> yoke ratio
+ELEV_UP,1,yoke nudge / centre
+ELEV_DOWN,1,yoke nudge / centre
+ELEVATOR_UP,1,yoke nudge / centre
+ELEVATOR_DOWN,1,yoke nudge / centre
+AILERONS_LEFT,1,yoke nudge / centre
+AILERONS_RIGHT,1,yoke nudge / centre
+AILERON_LEFT,1,yoke nudge / centre
+AILERON_RIGHT,1,yoke nudge / centre
+RUDDER_LEFT,1,yoke nudge / centre
+RUDDER_RIGHT,1,yoke nudge / centre
+RUDDER_CENTER,1,yoke nudge / centre
+CENTER_AILER_RUDDER,1,yoke nudge / centre
+RUDDER_AXIS_PLUS,1,gamepad right trigger rudder
+RUDDER_AXIS_MINUS,1,gamepad left trigger rudder
+AILERON_TRIM_LEFT,1,Felis trim switch, held
+AILERON_TRIM_RIGHT,1,Felis trim switch, held
+RUDDER_TRIM_LEFT,1,Felis trim switch, held
+RUDDER_TRIM_RIGHT,1,Felis trim switch, held
+RUDDER_TRIM_RESET,1,Felis rudder trim centre
+AILERON_TRIM_SET,1,swallowed (motor-driven trim)
+RUDDER_TRIM_SET,1,swallowed (motor-driven trim)
+SPOILERS_ON,1,speedbrake lever
+SPOILERS_OFF,1,speedbrake lever
+SPOILERS_TOGGLE,1,speedbrake lever
+SPOILERS_INC,1,speedbrake lever
+SPOILERS_DEC,1,speedbrake lever
+FLAPS_SET,1,flap lever 0..16383
+GEAR_SET,1,gear lever up / down
+PARKING_BRAKE_SET,0,parking brake set
+AXIS_STEERING_SET,1,tiller -> Felis tiller axis
+STEERING_INC,1,swallowed
+STEERING_DEC,1,swallowed
+AXIS_MIXTURE_SET,1,swallowed
+AXIS_PROPELLER_SET,1,swallowed
+AXIS_CONDITION_LEVER_SET,1,swallowed
+AXIS_THROTTLE4_SET,1,swallowed
+THROTTLE4_AXIS_SET_EX1,1,swallowed
+AXIS_MIXTURE1_SET,1,swallowed
+AXIS_PROPELLER1_SET,1,swallowed
+AXIS_CONDITION_LEVER_1_SET,1,swallowed
+AXIS_MIXTURE2_SET,1,swallowed
+AXIS_PROPELLER2_SET,1,swallowed
+AXIS_CONDITION_LEVER_2_SET,1,swallowed
+AXIS_MIXTURE3_SET,1,swallowed
+AXIS_PROPELLER3_SET,1,swallowed
+AXIS_CONDITION_LEVER_3_SET,1,swallowed
+AXIS_MIXTURE4_SET,1,swallowed
+AXIS_PROPELLER4_SET,1,swallowed
+AXIS_CONDITION_LEVER_4_SET,1,swallowed
+BAROMETRIC,0,sync all Tu-154M altimeters to sea-level QNH
+BAROMETRIC_STD_PRESSURE,0,set all Tu-154M altimeters to 1013 hPa / 760 mmHg
+KOHLSMAN_SET,0,set all Tu-154M altimeters from mb*16
+KOHLSMAN_INC,0,increment Tu-154M altimeters by 1 hPa
+KOHLSMAN_DEC,0,decrement Tu-154M altimeters by 1 hPa

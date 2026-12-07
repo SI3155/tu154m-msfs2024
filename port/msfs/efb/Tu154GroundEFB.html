@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Tu-154M Ground Service</title>
+  <link rel="stylesheet" href="/SCSS/common.css"/>
+  <link rel="stylesheet" href="Tu154GroundEFB.css"/>
+  <script type="text/javascript" src="/JS/coherent.js"></script>
+  <script type="text/javascript" src="/JS/common.js"></script>
+  <script type="text/javascript" src="/JS/simvar.js"></script>
+  <script type="text/javascript" src="/JS/Services/ToolBarPanels.js"></script>
+</head>
+<body>
+  <div id="tu154-efb">
+    <header class="efb-hdr">
+      <div class="efb-title">TU-154M GROUND SERVICE</div>
+      <div id="efb-status" class="efb-badge">READY</div>
+    </header>
+    <section class="efb-card">
+      <div class="card-hdr">
+        <span>COVERS &amp; CHOCKS</span>
+        <div class="quick-row">
+          <button id="btn-remove-all" class="btn btn-primary" type="button">REMOVE ALL</button>
+          <button id="btn-install-all" class="btn btn-muted" type="button">INSTALL ALL</button>
+        </div>
+      </div>
+      <div id="eng-caps-warn" class="warn-banner hidden">
+        ENGINE COVERS INSTALLED — REMOVE BEFORE ENGINE START
+      </div>
+      <div class="toggle-grid">
+        <button id="btn-eng-caps" class="toggle-btn" type="button">
+          <span class="lbl">Engine Covers</span>
+          <span class="val" id="val-eng-caps">OFF</span>
+        </button>
+        <button id="btn-sen-caps" class="toggle-btn" type="button">
+          <span class="lbl">Pitot &amp; Sensor Covers</span>
+          <span class="val" id="val-sen-caps">OFF</span>
+        </button>
+        <button id="btn-gear-blocks" class="toggle-btn" type="button">
+          <span class="lbl">Wheel Chocks</span>
+          <span class="val" id="val-gear-blocks">OFF</span>
+        </button>
+      </div>
+    </section>
+    <section class="efb-card">
+      <div class="card-hdr"><span>GROUND POWER &amp; COCKPIT</span></div>
+      <div class="toggle-grid">
+        <button id="btn-gpu" class="toggle-btn" type="button">
+          <span class="lbl">GPU Switch</span>
+          <span class="val" id="val-gpu">OFF</span>
+        </button>
+        <button id="btn-win-l" class="toggle-btn" type="button">
+          <span class="lbl">Cockpit Window L</span>
+          <span class="val" id="val-win-l">CLOSED</span>
+        </button>
+        <button id="btn-win-r" class="toggle-btn" type="button">
+          <span class="lbl">Cockpit Window R</span>
+          <span class="val" id="val-win-r">CLOSED</span>
+        </button>
+        <button id="btn-lang" class="toggle-btn" type="button">
+          <span class="lbl">Cockpit Labels</span>
+          <span class="val" id="val-lang">RUS</span>
+        </button>
+      </div>
+    </section>
+    <section class="efb-card">
+      <div class="card-hdr"><span>AIRCRAFT STATUS</span></div>
+      <div class="telemetry-grid">
+        <div class="stat"><span class="k">ENG 1 / 2 / 3 N2</span><span class="v" id="tel-n2">0 / 0 / 0 %</span></div>
+        <div class="stat"><span class="k">APU TA-6A RPM</span><span class="v" id="tel-apu">0 %</span></div>
+        <div class="stat"><span class="k">FUEL TOTAL</span><span class="v" id="tel-fuel">0 kg</span></div>
+        <div class="stat"><span class="k">GROSS WEIGHT</span><span class="v" id="tel-gw">0 kg</span></div>
+        <div class="stat"><span class="k">PARKING BRAKE</span><span class="v" id="tel-pbrk">OFF</span></div>
+        <div class="stat"><span class="k">DOORS (P1/P2/C1/C2)</span><span class="v" id="tel-doors">CLOSED</span></div>
+      </div>
+    </section>
+  </div>
+  <script type="text/javascript" src="Tu154GroundEFB.js"></script>
+</body>
+</html>

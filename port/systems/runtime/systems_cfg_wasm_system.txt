@@ -1,0 +1,4 @@
+[WASM_SYSTEM.0]
+ModulePath=SimObjects/Airplanes/Tu154M/common/wasm/tu154_systems.wasm
+SystemName=TU154SYS
+ParameterString="tu154rt=SimObjects/Airplanes/Tu154M/common/tu154rt"

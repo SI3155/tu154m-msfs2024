@@ -1,0 +1,48 @@
+<!-- Tu-154M Under-Mounted MCP-154 Avionics VCockpit Display (GPL-3). -->
+<link rel="stylesheet" href="TU154_MCP.css" />
+<script type="text/html" id="TU154_MCP">
+  <div id="McpRoot" class="mcp-root">
+    <div id="McpScreen" class="mcp-screen">
+      <div id="McpColSpd" class="mcp-win mcp-win-spd">
+        <div id="McpAtBadge" class="mcp-badge">A/T</div>
+        <div class="mcp-readout">
+          <span id="McpSpdLbl" class="mcp-unit">IAS</span>
+          <div id="McpSpdDigits" class="mcp-digits"></div>
+        </div>
+      </div>
+      <div class="mcp-mullion"></div>
+      <div id="McpColHdg" class="mcp-win mcp-win-hdg">
+        <div class="mcp-readout">
+          <div id="McpHdgDigits" class="mcp-digits"></div>
+          <span class="mcp-deg"></span>
+        </div>
+        <div class="mcp-fma-stack">
+          <div id="McpLatMode" class="mcp-fma">---</div>
+          <div id="McpLatSub" class="mcp-fma-sub"></div>
+        </div>
+      </div>
+      <div class="mcp-mullion"></div>
+      <div id="McpColAlt" class="mcp-win mcp-win-alt">
+        <div class="mcp-readout">
+          <div id="McpAltDigits" class="mcp-digits"></div>
+        </div>
+        <div class="mcp-fma-stack mcp-tag-stack">
+          <div id="McpAltTag" class="mcp-tag"></div>
+          <div id="McpGsTag" class="mcp-tag"></div>
+        </div>
+      </div>
+      <div class="mcp-mullion"></div>
+      <div id="McpColVs" class="mcp-win mcp-win-vs">
+        <div class="mcp-vs-wrap">
+          <div id="McpVsDigits" class="mcp-digits"></div>
+        </div>
+        <div class="mcp-fma-stack mcp-ap-stack">
+          <span id="McpVsLbl" class="mcp-fma-sub">V/S</span>
+          <div id="McpApBadge" class="mcp-badge mcp-badge-ap">OFF</div>
+        </div>
+      </div>
+    </div>
+    <div id="McpToast" class="mcp-toast hidden"></div>
+  </div>
+</script>
+<script type="text/html" import-script="/Pages/VCockpit/Instruments/TU154/MCP/TU154_MCP.js"></script>

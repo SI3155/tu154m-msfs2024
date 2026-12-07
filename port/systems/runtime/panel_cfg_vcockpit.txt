@@ -1,0 +1,6 @@
+[VCockpit01]
+size_mm = 2048,2048
+pixel_size = 2048,2048
+texture = TU154_PANEL
+background_color = 0,0,0
+htmlgauge00 = TU154/PANEL/TU154_PANEL.html, 0, 0, 2048, 2048

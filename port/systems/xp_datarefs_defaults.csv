@@ -1,0 +1,24 @@
+name,value,owner,note
+sim/time/sim_speed,1,tu154,sim rate 1
+sim/flightmodel/engine/ENGN_oil_quan,"{0.95,0.95,0.95,0.95}",tu154,oil quantity ratio engines 1-4; 0 would set the oil-pump failures at once (engines.lua:1798)
+sim/flightmodel/position/elevation,0,tu154,metres MSL
+sim/flightmodel/position/y_agl,0,tu154,metres above ground
+sim/flightmodel2/gear/tire_vertical_deflection_mtr,"{0.15,0.15,0.15}",tu154,3 gears loaded (parked)
+sim/cockpit/switches/gear_handle_status,1,tu154,gear handle down
+sim/weather/temperature_ambient_c,15,tu154,ISA sea level
+sim/cockpit2/temperature/outside_air_temp_degc,15,tu154,OAT
+sim/cockpit2/temperature/outside_air_LE_temp_degc,15,tu154,OAT leading edge
+sim/weather/barometer_sealevel_inhg,29.92,tu154,ISA
+sim/flightmodel/weight/m_total,54865,tu154,empty weight 120956.6 lb = 54865 kg (tu154.acf P acf/_m_empty; test start only)
+sim/operation/sound/warning_volume_ratio,1,tu154,
+sim/operation/sound/engine_volume_ratio,1,tu154,
+sim/operation/sound/fan_volume_ratio,1,tu154,
+sim/operation/sound/ground_volume_ratio,1,tu154,
+sim/operation/sound/prop_volume_ratio,1,tu154,
+sim/operation/sound/radio_volume_ratio,1,tu154,
+sim/operation/sound/weather_volume_ratio,1,tu154,
+sim/cockpit2/clock_timer/current_day,15,tu154,day of month 1-31 (X-Plane never 0; KLN90_3d.lua:16973 indexes monthdays by current_month)
+sim/cockpit2/clock_timer/current_month,6,tu154,month 1-12
+sim/cockpit2/clock_timer/zulu_time_hours,12,tu154,fixed harness time 12:00:00Z
+sim/time/zulu_time_sec,43200,tu154,seconds since midnight UTC (12:00Z)
+sim/flightmodel2/gear/deploy_ratio,"{1,1,1}",tu154,3 gears down (parked on the ground)

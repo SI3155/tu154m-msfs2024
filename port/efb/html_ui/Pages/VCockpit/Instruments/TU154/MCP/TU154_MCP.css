@@ -1,0 +1,304 @@
+/* Tu-154M MCP-154 Smoked-Glass 7-Segment Warm-Amber Avionics Readout (1024x64, exact 16:1). */
+html, body {
+  width: 1024px;
+  height: 64px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #040201;
+  -webkit-user-select: none;
+}
+.mcp-root {
+  position: relative;
+  width: 1024px;
+  height: 64px;
+  background: #070401;
+  color: #ff9c22;
+  font-family: "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.mcp-root.powered-off {
+  background: #030201;
+}
+.mcp-root.powered-off .mcp-screen,
+.mcp-root.powered-off .mcp-toast {
+  visibility: hidden;
+}
+.mcp-screen {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 1024px;
+  height: 64px;
+  box-sizing: border-box;
+}
+.mcp-mullion {
+  width: 23px;
+  height: 64px;
+  background: #030201;
+  flex-shrink: 0;
+}
+.mcp-win {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 64px;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #090502 0%, #0d0702 55%, #080401 100%);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.96), inset 0 -1px 0 rgba(255, 160, 40, 0.06);
+  flex-shrink: 0;
+}
+.mcp-win-spd {
+  width: 233px;
+  justify-content: space-between;
+  padding: 0 12px 0 10px;
+}
+.mcp-win-hdg {
+  width: 315px;
+  justify-content: space-between;
+  padding: 0 16px 0 18px;
+}
+.mcp-win-alt {
+  width: 205px;
+  justify-content: space-between;
+  padding: 0 12px 0 16px;
+}
+.mcp-win-vs {
+  width: 202px;
+  justify-content: space-between;
+  padding: 0 14px 0 16px;
+}
+.mcp-ap-stack {
+  align-items: center;
+  min-width: 46px;
+}
+.mcp-readout,
+.mcp-vs-wrap {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.mcp-unit {
+  font-size: 13px;
+  font-weight: bold;
+  color: #b86f18;
+  letter-spacing: 0.6px;
+  margin-right: 7px;
+  min-width: 24px;
+  text-align: right;
+}
+.mcp-unit-sm {
+  font-size: 11px;
+  min-width: 22px;
+  margin-right: 5px;
+}
+/* Geometric 7-segment display cells */
+.mcp-digits {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.seg7 {
+  position: relative;
+  width: 19px;
+  height: 34px;
+  margin: 0 2.5px;
+  flex-shrink: 0;
+}
+.mcp-win-alt .seg7,
+.seg7-sm .seg7 {
+  width: 15px;
+  height: 28px;
+  margin: 0 2px;
+}
+.seg {
+  position: absolute;
+  background: #1d0f04;
+  border-radius: 1.5px;
+}
+.seg.on {
+  background: #ff9c22;
+  box-shadow: 0 0 4px rgba(255, 148, 28, 0.55);
+}
+.seg-a { left: 3px; right: 3px; top: 0; height: 3.5px; }
+.seg-g { left: 3px; right: 3px; top: 15px; height: 3.5px; }
+.seg-d { left: 3px; right: 3px; bottom: 0; height: 3.5px; }
+.seg-f { left: 0; top: 2px; width: 3.5px; height: 13.5px; }
+.seg-b { right: 0; top: 2px; width: 3.5px; height: 13.5px; }
+.seg-e { left: 0; bottom: 2px; width: 3.5px; height: 13.5px; }
+.seg-c { right: 0; bottom: 2px; width: 3.5px; height: 13.5px; }
+.mcp-win-alt .seg-a,
+.seg7-sm .seg-a { left: 2.5px; right: 2.5px; top: 0; height: 3px; }
+.mcp-win-alt .seg-g,
+.seg7-sm .seg-g { left: 2.5px; right: 2.5px; top: 12.5px; height: 3px; }
+.mcp-win-alt .seg-d,
+.seg7-sm .seg-d { left: 2.5px; right: 2.5px; bottom: 0; height: 3px; }
+.mcp-win-alt .seg-f,
+.seg7-sm .seg-f { left: 0; top: 2px; width: 3px; height: 11px; }
+.mcp-win-alt .seg-b,
+.seg7-sm .seg-b { right: 0; top: 2px; width: 3px; height: 11px; }
+.mcp-win-alt .seg-e,
+.seg7-sm .seg-e { left: 0; bottom: 2px; width: 3px; height: 11px; }
+.mcp-win-alt .seg-c,
+.seg7-sm .seg-c { right: 0; bottom: 2px; width: 3px; height: 11px; }
+.seg-dp {
+  position: absolute;
+  right: -4px;
+  bottom: 0;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: transparent;
+}
+.seg-dp.on {
+  background: #ff9c22;
+  box-shadow: 0 0 4px rgba(255, 148, 28, 0.6);
+}
+.seg-sign {
+  position: relative;
+  width: 11px;
+  height: 28px;
+  margin-right: 2px;
+  flex-shrink: 0;
+}
+.seg-sign-h {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 12.5px;
+  height: 3px;
+  border-radius: 1px;
+  background: #1d0f04;
+}
+.seg-sign-v {
+  position: absolute;
+  left: 4px;
+  top: 8px;
+  width: 3px;
+  height: 12px;
+  border-radius: 1px;
+  background: #1d0f04;
+}
+.seg-sign.neg .seg-sign-h,
+.seg-sign.pos .seg-sign-h,
+.seg-sign.pos .seg-sign-v {
+  background: #ff9c22;
+  box-shadow: 0 0 4px rgba(255, 148, 28, 0.5);
+}
+.mcp-deg {
+  width: 6px;
+  height: 6px;
+  border: 2px solid #ff9c22;
+  border-radius: 50%;
+  margin-left: 3px;
+  align-self: flex-start;
+  margin-top: 2px;
+  box-sizing: border-box;
+}
+.mcp-badge {
+  min-width: 44px;
+  height: 28px;
+  line-height: 24px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: bold;
+  letter-spacing: 0.8px;
+  border: 1.5px solid #4a2709;
+  color: #5c320d;
+  border-radius: 3px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.mcp-badge-ap {
+  min-width: 46px;
+  font-size: 15px;
+}
+.mcp-badge.ready {
+  border-color: #a86416;
+  color: #ff9c22;
+}
+.mcp-badge.arming {
+  border-color: #ff9c22;
+  color: #ffd080;
+  background: #331904;
+}
+.mcp-badge.active {
+  background: #e6891a;
+  border-color: #ffb850;
+  color: #100701;
+  box-shadow: 0 0 6px rgba(255, 152, 32, 0.45);
+}
+.mcp-fma-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 48px;
+}
+.mcp-tag-stack {
+  min-width: 40px;
+}
+.mcp-fma {
+  font-size: 17px;
+  font-weight: bold;
+  color: #4d290a;
+  line-height: 18px;
+  letter-spacing: 0.5px;
+}
+.mcp-fma.active {
+  color: #ff9c22;
+  text-shadow: 0 0 5px rgba(255, 148, 28, 0.45);
+}
+.mcp-fma.armed {
+  color: #c87b1c;
+}
+.mcp-fma-sub {
+  font-size: 11px;
+  font-weight: bold;
+  color: #c87b1c;
+  line-height: 12px;
+  min-height: 12px;
+}
+.mcp-tag {
+  font-size: 12px;
+  font-weight: bold;
+  padding: 1px 4px;
+  border-radius: 2px;
+  border: 1px solid transparent;
+  color: transparent;
+  line-height: 14px;
+  margin: 1px 0;
+  min-width: 30px;
+  text-align: center;
+}
+.mcp-tag.armed {
+  border-color: #b56c16;
+  background: #2b1403;
+  color: #ffb855;
+}
+.mcp-tag.active {
+  border-color: #ffb850;
+  background: #e6891a;
+  color: #100701;
+}
+.mcp-toast {
+  position: absolute;
+  left: 413px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 295px;
+  padding: 5px 12px;
+  background: #e6891a;
+  color: #120801;
+  font-size: 16px;
+  font-weight: bold;
+  white-space: nowrap;
+  border-radius: 3px;
+  letter-spacing: 0.8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+.mcp-toast.hidden {
+  display: none;
+}

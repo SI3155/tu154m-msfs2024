@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SimBase.Document Type="InGamePanels" version="1,0">
+  <Filename>Tu154GroundEFB.xml</Filename>
+  <InGamePanels.InGamePanelDefinition
+    id="TU154_GROUND_EFB"
+    Name="Tu-154M Ground Service"
+    url="html_ui/InGamePanels/Tu154GroundEFB/Tu154GroundEFB.html"
+    resizeDirections="Both"
+    minWidth="36"
+    minHeight="42"
+    defaultWidth="42"
+    defaultHeight="58"
+    defaultTop="12"
+    defaultRight="12"
+    icon="html_ui/InGamePanels/Tu154GroundEFB/icon.svg"
+    buttonVisible="true"/>
+</SimBase.Document>

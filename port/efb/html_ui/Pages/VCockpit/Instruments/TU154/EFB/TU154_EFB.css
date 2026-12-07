@@ -1,0 +1,2173 @@
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@font-face {
+  font-family: "TU154EFB";
+  font-weight: 400;
+  font-style: normal;
+  src: url("/Pages/VCockpit/Instruments/TU154/EFB/fonts/Inter-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "TU154EFB";
+  font-weight: 600;
+  font-style: normal;
+  src: url("/Pages/VCockpit/Instruments/TU154/EFB/fonts/Inter-SemiBold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "TU154EFB";
+  font-weight: 700;
+  font-style: normal;
+  src: url("/Pages/VCockpit/Instruments/TU154/EFB/fonts/Inter-SemiBold.ttf") format("truetype");
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 1152px;
+  height: 768px;
+  overflow: hidden;
+  background: #000000;
+  font-family: "TU154EFB", "Tahoma", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.hidden {
+  display: none !important;
+}
+/* Theme Tokens */
+.efb-root {
+  position: relative;
+  width: 1152px;
+  height: 768px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #000000;
+}
+.efb-root.theme-day {
+  --desk-bg: #008080;
+  --desk-fg: #ffffff;
+  --face: #c0c0c0;
+  --face-alt: #d4d0c8;
+  --field-bg: #ffffff;
+  --field-fg: #000000;
+  --ink: #000000;
+  --ink-muted: #404040;
+  --hi: #ffffff;
+  --hi-in: #dfdfdf;
+  --sh-in: #808080;
+  --sh: #000000;
+  --title-a: #000080;
+  --title-b: #1084d0;
+  --title-fg: #ffffff;
+  --sel-bg: #000080;
+  --sel-fg: #ffffff;
+  --led-ok: #1ea826;
+  --led-warn: #d88b00;
+  --led-bad: #c82222;
+  --led-off: #767676;
+  --readout-bg: #eef5f2;
+  --readout-fg: #0b2218;
+  --warn-bg: #fff3c4;
+  --warn-fg: #6b4300;
+  --badge-ok-bg: #1e7d26;
+  --badge-warn-bg: #b86e00;
+  --badge-off-bg: #6b6b6b;
+}
+.efb-root.theme-night {
+  --desk-bg: #0b161b;
+  --desk-fg: #b8ccd0;
+  --face: #23272b;
+  --face-alt: #1b1f23;
+  --field-bg: #121518;
+  --field-fg: #d6e4de;
+  --ink: #d4dce2;
+  --ink-muted: #8b98a2;
+  --hi: #474f57;
+  --hi-in: #343b42;
+  --sh-in: #14171a;
+  --sh: #070809;
+  --title-a: #122842;
+  --title-b: #1e4268;
+  --title-fg: #dbe9f6;
+  --sel-bg: #234c78;
+  --sel-fg: #ffffff;
+  --led-ok: #29c742;
+  --led-warn: #e6a019;
+  --led-bad: #e04646;
+  --led-off: #444b52;
+  --readout-bg: #0e1613;
+  --readout-fg: #7de09b;
+  --warn-bg: #3b2d0d;
+  --warn-fg: #f0c056;
+  --badge-ok-bg: #1b6b28;
+  --badge-warn-bg: #8f5608;
+  --badge-off-bg: #3b4147;
+}
+/* 3D Bevel Primitives */
+.bevel-out {
+  background: var(--face);
+  border-top: 2px solid var(--hi);
+  border-left: 2px solid var(--hi);
+  border-right: 2px solid var(--sh);
+  border-bottom: 2px solid var(--sh);
+  box-shadow: inset -1px -1px 0 var(--sh-in), inset 1px 1px 0 var(--hi-in);
+}
+.bevel-in {
+  background: var(--field-bg);
+  border-top: 2px solid var(--sh-in);
+  border-left: 2px solid var(--sh-in);
+  border-right: 2px solid var(--hi);
+  border-bottom: 2px solid var(--hi);
+  box-shadow: inset 1px 1px 0 var(--sh), inset -1px -1px 0 var(--hi-in);
+}
+.w2k-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--face);
+  color: var(--ink);
+  border-top: 2px solid var(--hi);
+  border-left: 2px solid var(--hi);
+  border-right: 2px solid var(--sh);
+  border-bottom: 2px solid var(--sh);
+  box-shadow: inset -1px -1px 0 var(--sh-in), inset 1px 1px 0 var(--hi-in);
+  padding: 6px 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.w2k-btn.press,
+.w2k-btn.pushed {
+  border-top: 2px solid var(--sh);
+  border-left: 2px solid var(--sh);
+  border-right: 2px solid var(--hi);
+  border-bottom: 2px solid var(--hi);
+  box-shadow: inset 1px 1px 0 var(--sh-in);
+  background: var(--face-alt);
+  padding-top: 7px;
+  padding-left: 13px;
+  padding-bottom: 5px;
+  padding-right: 11px;
+}
+.w2k-btn.disabled {
+  color: var(--ink-muted);
+  opacity: 0.6;
+}
+/* Desktop & Icons */
+.efb-desktop {
+  position: relative;
+  flex: 1 1 auto;
+  width: 1152px;
+  height: 722px;
+  background: var(--desk-bg);
+  overflow: hidden;
+}
+.efb-icons {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1152px;
+  height: 722px;
+  display: block;
+  z-index: 2;
+}
+.efb-icon {
+  position: absolute;
+  width: 100px;
+  height: 98px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 5px 4px;
+  cursor: pointer;
+  border: 1px dotted transparent;
+}
+.efb-icon.selected,
+.efb-icon.press {
+  background: rgba(0, 0, 128, 0.45);
+  border-color: #ffff80;
+}
+.efb-icon.dragging {
+  opacity: 0.88;
+  z-index: 15;
+  background: rgba(0, 0, 128, 0.58);
+  border-color: #ffff80;
+  box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+.efb-icon-img {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.efb-icon-img svg {
+  width: 44px;
+  height: 44px;
+  shape-rendering: crispEdges;
+}
+.efb-icon-lbl {
+  color: var(--desk-fg);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-shadow: 1px 1px 0 #000000;
+  padding: 1px 2px;
+  line-height: 1.15;
+  max-width: 100px;
+  word-wrap: break-word;
+}
+.efb-icon.selected .efb-icon-lbl {
+  background: var(--sel-bg);
+  color: var(--sel-fg);
+  text-shadow: none;
+}
+/* Application Window */
+.efb-win-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1152px;
+  height: 722px;
+  z-index: 10;
+  pointer-events: none;
+}
+.efb-window {
+  position: absolute;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  color: var(--ink);
+  box-shadow: 4px 5px 14px rgba(0, 0, 0, 0.38);
+}
+.efb-window.maximized {
+  padding: 2px;
+  box-shadow: none;
+}
+.efb-titlebar {
+  height: 36px;
+  flex: 0 0 36px;
+  background: linear-gradient(90deg, var(--title-a), var(--title-b));
+  color: var(--title-fg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5px 0 8px;
+  margin-bottom: 3px;
+  cursor: move;
+}
+.efb-window.maximized .efb-titlebar {
+  cursor: default;
+}
+.efb-window.inactive .efb-titlebar {
+  background: linear-gradient(90deg, #7a8088, #a2a9b1);
+  color: rgba(255, 255, 255, 0.85);
+}
+.efb-root.theme-night .efb-window.inactive .efb-titlebar {
+  background: linear-gradient(90deg, #2b3138, #3b434c);
+  color: #9aa6b2;
+}
+.efb-title-left {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.efb-title-ico {
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.efb-title-ico svg {
+  width: 20px;
+  height: 20px;
+}
+.efb-title-text {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.efb-win-btns {
+  display: flex;
+  align-items: center;
+}
+.efb-win-ctl {
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  margin-left: 3px;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1;
+}
+.efb-win-ctl svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+.efb-resize-grip {
+  width: 20px;
+  height: 26px;
+  flex: 0 0 20px;
+  cursor: nwse-resize;
+  position: relative;
+  border-top: 1px solid var(--sh-in);
+  border-left: 1px solid var(--sh-in);
+  border-right: 1px solid var(--hi);
+  border-bottom: 1px solid var(--hi);
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0px,
+    transparent 3px,
+    var(--sh-in) 3px,
+    var(--sh-in) 4px,
+    var(--hi) 4px,
+    var(--hi) 5px
+  );
+}
+.efb-window.maximized .efb-resize-grip {
+  display: none;
+}
+.efb-win-body {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.efb-win-body.efb-body-fixed {
+  overflow: hidden;
+}
+.efb-win-statusbar {
+  height: 28px;
+  flex: 0 0 28px;
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+}
+.efb-sb-pane {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  font-size: 14px;
+  color: var(--ink);
+  border-top: 1px solid var(--sh-in);
+  border-left: 1px solid var(--sh-in);
+  border-right: 1px solid var(--hi);
+  border-bottom: 1px solid var(--hi);
+  margin-right: 4px;
+  white-space: nowrap;
+}
+.efb-sb-pane.grow {
+  flex: 1 1 auto;
+}
+.efb-sb-pane.warn {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-weight: 700;
+}
+/* Win2000 Group Box & Controls */
+.w2k-cols {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.w2k-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.w2k-col + .w2k-col {
+  margin-left: 12px;
+}
+.w2k-group {
+  position: relative;
+  flex: 0 0 auto;
+  border: 2px groove var(--hi);
+  padding: 14px 10px 8px 10px;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+}
+.w2k-group + .w2k-group {
+  margin-top: 10px;
+}
+.w2k-group-title {
+  position: absolute;
+  top: -11px;
+  left: 10px;
+  max-width: calc(100% - 20px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--face);
+  padding: 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.w2k-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+.w2k-row:last-child {
+  margin-bottom: 0;
+}
+.w2k-toggle-btn {
+  flex: 1 1 auto;
+  height: 36px;
+  justify-content: space-between;
+  padding: 0 10px;
+  font-size: 15px;
+}
+.w2k-toggle-left {
+  display: flex;
+  align-items: center;
+}
+.w2k-led {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  margin-right: 10px;
+  border: 1px solid #000000;
+  box-shadow: inset -2px -2px 2px rgba(0, 0, 0, 0.45), inset 2px 2px 2px rgba(255, 255, 255, 0.55);
+  background: var(--led-off);
+  flex: 0 0 14px;
+}
+.w2k-led.ok { background: var(--led-ok); }
+.w2k-led.warn { background: var(--led-warn); }
+.w2k-led.bad { background: var(--led-bad); }
+.w2k-state-tag {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 2px 8px;
+  min-width: 90px;
+  text-align: center;
+  color: #ffffff;
+  background: var(--badge-off-bg);
+  border-top: 1px solid var(--sh);
+  border-left: 1px solid var(--sh);
+  border-right: 1px solid var(--hi);
+  border-bottom: 1px solid var(--hi);
+}
+.w2k-state-tag.ok { background: var(--badge-ok-bg); }
+.w2k-state-tag.warn { background: var(--badge-warn-bg); }
+.w2k-state-tag.bad { background: var(--led-bad); }
+.w2k-btn-pair {
+  display: flex;
+  margin-bottom: 6px;
+}
+.w2k-btn-pair .w2k-btn {
+  flex: 1 1 0;
+  height: 36px;
+  font-size: 15px;
+}
+.w2k-btn-pair .w2k-btn + .w2k-btn {
+  margin-left: 8px;
+}
+/* Telemetry Readout Box */
+.w2k-readout {
+  background: var(--readout-bg);
+  color: var(--readout-fg);
+  padding: 7px 10px;
+  font-family: "TU154EFB", "Consolas", "Lucida Console", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+}
+.w2k-kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 0;
+  border-bottom: 1px dotted rgba(128, 128, 128, 0.35);
+}
+.w2k-kv:last-child {
+  border-bottom: none;
+}
+.w2k-kv .k {
+  opacity: 0.82;
+}
+.w2k-kv .v {
+  font-weight: 700;
+}
+.w2k-kv .v.warn {
+  color: var(--led-warn);
+}
+.w2k-kv .v.ok {
+  color: var(--led-ok);
+}
+.w2k-alert-box {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  border: 2px solid var(--led-warn);
+  padding: 5px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+/* Settings Segmented / Radio Controls */
+.w2k-set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+.w2k-set-row:last-child {
+  border-bottom: none;
+}
+.w2k-set-meta {
+  display: flex;
+  flex-direction: column;
+  padding-right: 10px;
+  min-width: 0;
+}
+.w2k-set-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.w2k-set-desc {
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-top: 1px;
+}
+.w2k-seg {
+  display: flex;
+  flex: 0 0 auto;
+}
+.w2k-seg-item {
+  height: 36px;
+  min-width: 82px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+.w2k-seg-item + .w2k-seg-item {
+  margin-left: 4px;
+}
+.w2k-seg-item.on {
+  background: var(--sel-bg);
+  color: var(--sel-fg);
+  border-top: 2px solid var(--sh);
+  border-left: 2px solid var(--sh);
+  border-right: 2px solid var(--hi);
+  border-bottom: 2px solid var(--hi);
+}
+.w2k-input-box {
+  min-width: 140px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--field-fg);
+  cursor: pointer;
+}
+.w2k-bar-track {
+  width: 130px;
+  height: 20px;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  margin: 0 8px;
+}
+.w2k-bar-fill {
+  height: 12px;
+  background: var(--title-b);
+}
+/* Placeholder window for upcoming modules */
+.w2k-stub {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 30px;
+}
+.w2k-stub-box {
+  width: 560px;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.w2k-stub-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 12px;
+  margin-bottom: 8px;
+}
+.w2k-stub-desc {
+  font-size: 15px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+/* Bottom Taskbar */
+.efb-taskbar {
+  height: 46px;
+  flex: 0 0 46px;
+  width: 1152px;
+  background: var(--face);
+  border-top: 2px solid var(--hi);
+  display: flex;
+  align-items: center;
+  padding: 4px 6px;
+  z-index: 20;
+}
+.efb-start-btn {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+.efb-start-btn svg {
+  width: 20px;
+  height: 20px;
+  margin-right: 7px;
+}
+.efb-desk-btn {
+  height: 36px;
+  padding: 0 10px;
+  margin-left: 5px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.efb-desk-btn svg {
+  width: 18px;
+  height: 18px;
+  margin-right: 5px;
+}
+.efb-tb-sep {
+  width: 4px;
+  height: 30px;
+  margin: 0 8px;
+  border-left: 1px solid var(--sh-in);
+  border-right: 1px solid var(--hi);
+}
+.efb-task-list {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.efb-task-item {
+  height: 36px;
+  flex: 1 1 0;
+  min-width: 72px;
+  max-width: 190px;
+  justify-content: flex-start;
+  padding: 0 8px;
+  margin-right: 5px;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.efb-task-item svg {
+  width: 18px;
+  height: 18px;
+  margin-right: 7px;
+  flex: 0 0 18px;
+}
+.efb-tray {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  border-top: 2px solid var(--sh-in);
+  border-left: 2px solid var(--sh-in);
+  border-right: 2px solid var(--hi);
+  border-bottom: 2px solid var(--hi);
+  background: var(--face-alt);
+}
+.efb-tray-chip {
+  font-size: 13px;
+  font-weight: 800;
+  padding: 2px 6px;
+  margin-right: 6px;
+  background: var(--title-a);
+  color: #ffffff;
+}
+.efb-tray-btn {
+  height: 28px;
+  padding: 0 8px;
+  margin-right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--face);
+  border-top: 1px solid var(--hi);
+  border-left: 1px solid var(--hi);
+  border-right: 1px solid var(--sh);
+  border-bottom: 1px solid var(--sh);
+  cursor: pointer;
+}
+.efb-tray-btn.press {
+  border-top: 1px solid var(--sh);
+  border-left: 1px solid var(--sh);
+  border-right: 1px solid var(--hi);
+  border-bottom: 1px solid var(--hi);
+}
+.efb-clock {
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 0 6px;
+  min-width: 92px;
+  text-align: center;
+}
+/* Start Menu */
+.efb-start-menu {
+  position: absolute;
+  left: 6px;
+  bottom: 4px;
+  width: 286px;
+  display: flex;
+  padding: 3px;
+  z-index: 40;
+}
+.efb-start-banner {
+  width: 34px;
+  background: linear-gradient(180deg, var(--title-a), var(--title-b));
+  color: #ffffff;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 10px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+.efb-start-items {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 2px;
+}
+.efb-start-item {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.efb-start-item.press {
+  background: var(--sel-bg);
+  color: var(--sel-fg);
+}
+.efb-start-item svg {
+  width: 18px;
+  height: 18px;
+  margin-right: 9px;
+}
+.efb-start-div {
+  height: 2px;
+  margin: 4px 2px;
+  border-top: 1px solid var(--sh-in);
+  border-bottom: 1px solid var(--hi);
+}
+/* Desktop Context Menu */
+.efb-ctx-menu {
+  position: absolute;
+  min-width: 224px;
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+  z-index: 45;
+  box-shadow: 3px 4px 10px rgba(0, 0, 0, 0.45);
+}
+.efb-ctx-item {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.efb-ctx-item.press {
+  background: var(--sel-bg);
+  color: var(--sel-fg);
+}
+.efb-ctx-chk {
+  margin-left: 10px;
+  font-weight: 800;
+  color: var(--title-b);
+}
+/* Keypad Modal & Toast */
+.efb-modal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1152px;
+  height: 722px;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+}
+.efb-kp-win {
+  width: 420px;
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+}
+.efb-kp-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+}
+.efb-kp-disp {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 12px;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--field-fg);
+  margin-bottom: 10px;
+}
+.efb-kp-disp.old {
+  opacity: 0.55;
+}
+.efb-kp-row {
+  display: flex;
+  margin-bottom: 6px;
+}
+.efb-kp-key {
+  flex: 1 1 0;
+  height: 48px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.efb-kp-key + .efb-kp-key {
+  margin-left: 6px;
+}
+.efb-toast {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  border: 2px solid var(--sh);
+  padding: 8px 14px;
+  font-size: 15px;
+  font-weight: 700;
+  z-index: 55;
+}
+/* Boot / Shutdown / Off Overlay */
+.efb-power-screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1152px;
+  height: 768px;
+  background: #000000;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.efb-boot-box {
+  width: 680px;
+  background: #ffffff;
+  color: #000000;
+  border: 3px solid #c0c0c0;
+  box-shadow: 0 0 0 2px #000000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.efb-boot-top {
+  height: 180px;
+  background: linear-gradient(135deg, #001a4d 0%, #0d4785 55%, #2b7bb9 100%);
+  color: #ffffff;
+  padding: 26px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.efb-boot-brand {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #b7d8f5;
+}
+.efb-boot-title {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+.efb-boot-sub {
+  font-size: 16px;
+  color: #dceeff;
+}
+.efb-boot-strip {
+  height: 8px;
+  background: linear-gradient(90deg, #003380 0%, #3aa0e8 50%, #003380 100%);
+}
+.efb-boot-mid {
+  background: #d4d0c8;
+  padding: 22px 32px 26px 32px;
+  display: flex;
+  flex-direction: column;
+}
+.efb-boot-msg {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111111;
+  margin-bottom: 12px;
+}
+.efb-boot-track {
+  width: 100%;
+  height: 24px;
+  background: #ffffff;
+  border-top: 2px solid #808080;
+  border-left: 2px solid #808080;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  padding: 3px;
+  display: flex;
+  align-items: center;
+}
+.efb-boot-block {
+  width: 24px;
+  height: 14px;
+  background: #000080;
+  margin-right: 4px;
+}
+.efb-boot-foot {
+  margin-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: #404040;
+}
+.efb-off-hint {
+  color: #303438;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+.efb-dimmer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1152px;
+  height: 768px;
+  background: #000000;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 90;
+}
+/* Load & Fuel Controls */
+.ld-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+.ld-row:last-child {
+  margin-bottom: 0;
+}
+.ld-lbl {
+  font-size: 14px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.ld-ctl {
+  display: flex;
+  align-items: center;
+}
+.ld-step {
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+.ld-val {
+  min-width: 74px;
+  height: 28px;
+  margin: 0 4px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--field-fg);
+  cursor: pointer;
+}
+.ld-val.sm {
+  min-width: 64px;
+}
+.ld-val.wide {
+  min-width: 92px;
+}
+.ld-preset {
+  height: 30px !important;
+  font-size: 13px !important;
+  padding: 0 4px !important;
+}
+.ld-tank-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 5px;
+}
+.ld-tank-row:last-child {
+  margin-bottom: 0;
+}
+.ld-tank-lbl {
+  width: 114px;
+  flex: 0 0 114px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.ld-bar-wrap {
+  flex: 1 1 auto;
+  height: 18px;
+  margin-right: 8px;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+}
+.ld-bar-fill {
+  height: 10px;
+  background: var(--title-b);
+}
+.ld-sum {
+  padding: 6px 10px;
+  font-size: 14px;
+}
+.ld-cg-wrap {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+}
+.ld-cg-hdr {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.ld-cg-bar {
+  position: relative;
+  height: 20px;
+  width: 100%;
+  background: var(--field-bg);
+}
+.ld-cg-safe {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 13.6%;
+  width: 59.1%;
+  background: rgba(30, 168, 38, 0.28);
+  border-left: 1px solid var(--led-ok);
+  border-right: 1px solid var(--led-ok);
+}
+.ld-cg-pin {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  margin-left: -3px;
+  background: var(--title-a);
+  border: 1px solid #ffffff;
+}
+.ld-cg-pin.bad {
+  background: var(--led-bad);
+}
+.ld-cg-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+/* Flight & NVU Apps */
+.flt-top-bar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 4px;
+  margin-bottom: 6px;
+}
+.flt-act-btn {
+  height: 36px;
+  padding: 0 12px;
+  margin-right: 8px;
+  font-size: 14px;
+}
+.flt-id-chip {
+  margin-left: auto;
+  height: 34px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--field-fg);
+  cursor: pointer;
+}
+.flt-banner {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  border: 2px solid var(--led-warn);
+  padding: 4px 10px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.flt-sm-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.flt-sum {
+  padding: 6px 10px;
+  font-size: 14px;
+}
+.flt-tbl-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--field-bg);
+  color: var(--field-fg);
+  overflow: hidden;
+}
+.flt-tbl-hdr {
+  flex: 0 0 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  background: var(--face-alt);
+  color: var(--ink);
+  border-bottom: 2px solid var(--sh-in);
+  font-size: 13px;
+  font-weight: 700;
+}
+.flt-tbl-body {
+  flex: 1 1 0;
+  min-height: 0;
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  cursor: grab;
+}
+.flt-tbl-body.dragging-scroll,
+.ch-list-wrap.dragging-scroll,
+.flt-wx-scroll.dragging-scroll {
+  cursor: grabbing;
+}
+.flt-tbl-body::-webkit-scrollbar,
+.ch-list-wrap::-webkit-scrollbar,
+.cl-items-wrap::-webkit-scrollbar,
+.flt-wx-scroll::-webkit-scrollbar {
+  width: 14px;
+}
+.flt-tbl-body::-webkit-scrollbar-track,
+.ch-list-wrap::-webkit-scrollbar-track,
+.cl-items-wrap::-webkit-scrollbar-track,
+.flt-wx-scroll::-webkit-scrollbar-track {
+  background: var(--face-alt);
+  border-left: 1px solid var(--sh-in);
+}
+.flt-tbl-body::-webkit-scrollbar-thumb,
+.ch-list-wrap::-webkit-scrollbar-thumb,
+.cl-items-wrap::-webkit-scrollbar-thumb,
+.flt-wx-scroll::-webkit-scrollbar-thumb {
+  background: var(--face);
+  border-top: 2px solid var(--hi);
+  border-left: 2px solid var(--hi);
+  border-right: 2px solid var(--sh);
+  border-bottom: 2px solid var(--sh);
+}
+.w2k-scroll-bar {
+  flex: 0 0 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.w2k-scroll-ctl {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+.w2k-scroll-info {
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-right: 6px;
+  white-space: nowrap;
+}
+.w2k-scroll-btn {
+  height: 24px;
+  min-width: 30px;
+  padding: 0 6px;
+  margin-left: 3px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.w2k-scroll-btn svg {
+  width: 10px;
+  height: 8px;
+  display: block;
+}
+.flt-tbl-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 5px 8px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+}
+.flt-wx-top {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.flt-wx-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+  cursor: grab;
+}
+.flt-wx-card {
+  display: flex;
+  flex-direction: column;
+}
+.flt-wx-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.flt-wx-tag {
+  font-size: 11px;
+  padding: 1px 6px;
+  background: var(--title-a);
+  color: #ffffff;
+}
+.flt-wx-txt {
+  padding: 7px 9px;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--field-fg);
+  word-wrap: break-word;
+}
+.flt-wx-txt.sm {
+  font-size: 12px;
+  opacity: 0.92;
+}
+/* NVU Dual Channel Monitor */
+.nvu-top {
+  display: flex;
+  flex: 0 0 auto;
+}
+.nvu-ch-box {
+  flex: 1 1 0;
+}
+.nvu-ctl-box {
+  width: 248px;
+  flex: 0 0 248px;
+}
+.nvu-ch-hdr {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.nvu-ch-state {
+  margin-right: 8px;
+}
+.nvu-ch-leg {
+  margin-left: auto;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+.nvu-ch-ro {
+  padding: 6px 10px;
+  font-size: 15px;
+}
+.nvu-btn {
+  height: 36px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.nvu-leg-row {
+  cursor: pointer;
+}
+.nvu-leg-row.act {
+  background: rgba(30, 168, 38, 0.22);
+}
+.nvu-leg-row.nxt {
+  background: rgba(216, 139, 0, 0.20);
+}
+.nvu-leg-row.done {
+  opacity: 0.52;
+}
+.nvu-leg-row.sel {
+  background: var(--sel-bg);
+  color: var(--sel-fg);
+}
+.nvu-foot {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+}
+.nvu-mode-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-right: 8px;
+}
+/* VNAV Guidance App */
+.vn-svg-box {
+  flex: 1 1 auto;
+  min-height: 180px;
+  background: #0d1614;
+  overflow: hidden;
+}
+.vn-hero {
+  background: var(--readout-bg);
+  color: var(--readout-fg);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.vn-hero-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  opacity: 0.8;
+}
+.vn-hero-big {
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 36px;
+  font-weight: 800;
+  margin: 4px 0 2px 0;
+  color: var(--led-ok);
+}
+.vn-hero-sub {
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  opacity: 0.9;
+}
+.vn-dev-bar-wrap {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+}
+.vn-dev-bar {
+  position: relative;
+  height: 20px;
+  width: 100%;
+  background: var(--field-bg);
+}
+.vn-dev-mid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--led-ok);
+}
+.vn-dev-pin {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  width: 8px;
+  margin-left: -4px;
+  background: var(--title-b);
+  border: 1px solid #ffffff;
+}
+.vn-dev-pin.bad {
+  background: var(--led-warn);
+}
+/* Interactive Checklist App */
+.cl-stage-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+.cl-stage-btn {
+  height: 50px;
+  justify-content: space-between;
+  padding: 0 8px;
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+.cl-stage-btn:last-child {
+  margin-bottom: 0;
+}
+.cl-stage-btn.on {
+  background: var(--sel-bg);
+  color: var(--sel-fg);
+}
+.cl-st-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cl-st-cnt {
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 5px;
+  background: rgba(0, 0, 0, 0.18);
+  margin-left: 6px;
+}
+.cl-st-cnt.ok {
+  background: var(--badge-ok-bg);
+  color: #ffffff;
+}
+.cl-items-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--field-bg);
+  color: var(--field-fg);
+}
+.cl-item-row {
+  flex: 0 0 auto;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.28);
+  cursor: pointer;
+}
+.cl-item-row.done {
+  background: rgba(30, 168, 38, 0.14);
+}
+.cl-fishka {
+  width: 44px;
+  height: 22px;
+  flex: 0 0 44px;
+  background: #2b3036;
+  border: 2px solid var(--sh-in);
+  margin-right: 10px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 2px;
+}
+.cl-fishka.checked {
+  background: #1d6b28;
+  justify-content: flex-end;
+}
+.cl-knob {
+  width: 18px;
+  height: 14px;
+  background: #d8dcd6;
+  border-top: 1px solid #ffffff;
+  border-left: 1px solid #ffffff;
+  border-right: 1px solid #404040;
+  border-bottom: 1px solid #404040;
+}
+.cl-role {
+  width: 42px;
+  flex: 0 0 42px;
+  text-align: center;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 4px;
+  margin-right: 10px;
+  color: #ffffff;
+  background: #55606e;
+}
+.cl-role.fe { background: #9e5c00; }
+.cl-role.nav { background: #1a5b92; }
+.cl-role.cpt { background: #3b4b5c; }
+.cl-label {
+  flex: 1 1 auto;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cl-item-row.done .cl-label {
+  opacity: 0.72;
+}
+.cl-probe {
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 7px;
+  margin-left: 8px;
+  color: #ffffff;
+}
+.cl-probe.ok { background: var(--badge-ok-bg); }
+.cl-probe.bad { background: var(--led-bad); }
+/* Auto FE, Aircraft & Sound Apps */
+.fe-phase-row {
+  flex: 0 0 48px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.28);
+  cursor: pointer;
+}
+.fe-phase-row.act {
+  background: rgba(30, 168, 38, 0.22);
+}
+.fe-phase-row.done {
+  background: rgba(30, 168, 38, 0.10);
+}
+.fe-phase-row.sel {
+  background: var(--sel-bg);
+  color: var(--sel-fg);
+}
+.fe-tier {
+  width: 34px;
+  flex: 0 0 34px;
+  text-align: center;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 3px;
+  margin-right: 10px;
+  background: var(--face-alt);
+  color: var(--ink);
+  border: 1px solid var(--sh-in);
+}
+.fe-pname {
+  flex: 1 1 auto;
+  font-size: 15px;
+  font-weight: 700;
+}
+.fe-ptag {
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 800;
+  margin-left: 8px;
+  opacity: 0.88;
+}
+.ac-lbl {
+  width: 128px;
+  flex: 0 0 128px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.ac-val {
+  width: 68px;
+  flex: 0 0 68px;
+  text-align: right;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ac-failed {
+  background: rgba(200, 34, 34, 0.16);
+}
+.snd-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.snd-lbl {
+  width: 240px;
+  flex: 0 0 240px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.snd-track {
+  flex: 1 1 auto;
+  height: 28px;
+  margin: 0 8px;
+  padding: 3px;
+  display: flex;
+  align-items: center;
+}
+.snd-fill {
+  height: 18px;
+  background: var(--title-b);
+}
+.snd-pct {
+  width: 72px;
+  flex: 0 0 72px;
+  height: 30px;
+  margin-left: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--field-fg);
+}
+.snd-mute {
+  height: 30px;
+  min-width: 76px;
+  margin-left: 8px;
+  font-size: 13px;
+}
+/* ICAO Alphanumeric Keyboard Modal */
+.efb-kb-win {
+  width: 604px;
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+}
+.efb-kb-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+}
+.efb-kb-disp {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 6px;
+  color: var(--field-fg);
+  margin-bottom: 10px;
+}
+.efb-kb-disp.text-mode {
+  letter-spacing: 1px;
+  font-size: 20px;
+}
+.efb-kb-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 5px;
+}
+.efb-kb-key {
+  width: 52px;
+  height: 44px;
+  padding: 0;
+  margin: 0 2px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.efb-kb-key.wide {
+  width: 74px;
+  font-size: 14px;
+}
+.efb-kb-act {
+  flex: 1 1 0;
+  height: 42px;
+  margin: 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+}
+/* Moving Map & LIDO Charts App */
+.ch-root {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ch-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 0 0 auto;
+  min-height: 36px;
+  row-gap: 4px;
+  margin-bottom: 6px;
+}
+.ch-mode-seg {
+  flex: 0 0 auto;
+  margin-right: 6px;
+}
+.ch-tb-btn {
+  height: 32px;
+  min-width: 0;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ch-ctl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ch-sm-btn {
+  height: 32px;
+  min-width: 0;
+  flex: 0 0 auto;
+  padding: 0 6px;
+  margin-right: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ch-sq-btn {
+  width: 28px;
+  min-width: 28px;
+  flex: 0 0 28px;
+  height: 32px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.ch-icao-btn {
+  height: 32px;
+  min-width: 68px;
+  flex: 0 0 auto;
+  padding: 0 8px;
+  margin-right: 4px;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  background: var(--readout-bg);
+  color: var(--readout-fg);
+}
+.ch-sep {
+  width: 2px;
+  flex: 0 0 2px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--sh-in);
+  border-right: 1px solid var(--hi);
+}
+.ch-rng-chip {
+  height: 32px;
+  min-width: 58px;
+  flex: 0 0 auto;
+  margin: 0 2px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--field-fg);
+}
+.ch-pane {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+/* Map Stage */
+.ch-map-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  background: #0b1824;
+  cursor: move;
+}
+.ch-bing-wrap {
+  position: absolute;
+  transform-origin: center center;
+  pointer-events: none;
+}
+.ch-bing-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ch-map-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ch-map-hud {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 4px 10px;
+  background: rgba(8, 16, 24, 0.78);
+  border: 1px solid rgba(150, 210, 255, 0.45);
+  color: #e6f6ff;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.ch-map-coord {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  background: rgba(8, 16, 24, 0.74);
+  border: 1px solid rgba(150, 210, 255, 0.35);
+  color: #b8ddf5;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.ch-map-pan-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 4px 9px;
+  background: rgba(184, 110, 0, 0.9);
+  border: 1px solid #ffd56b;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+/* Charts Split Pane */
+.ch-charts-pane {
+  display: flex;
+  flex-direction: row;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.ch-sidebar {
+  width: 274px;
+  flex: 0 0 274px;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  margin-right: 8px;
+  min-height: 0;
+  overflow: hidden;
+}
+.ch-cat-row {
+  display: flex;
+  flex: 0 0 30px;
+  height: 30px;
+  margin-bottom: 4px;
+}
+.ch-cat-btn {
+  flex: 1 1 0;
+  height: 30px;
+  padding: 0 2px;
+  margin-right: 2px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ch-cat-btn:last-child {
+  margin-right: 0;
+}
+.ch-rwy-row {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.ch-rwy-btn {
+  height: 24px;
+  padding: 0 6px;
+  margin-right: 3px;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.ch-list-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 3px;
+  cursor: grab;
+}
+.ch-list-foot {
+  flex: 0 0 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.ch-list-msg {
+  padding: 14px 10px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  text-align: center;
+  line-height: 1.4;
+}
+.ch-list-msg.warn {
+  color: var(--led-bad);
+  font-weight: 700;
+}
+.ch-list-item {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 6px 5px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.22);
+  color: var(--field-fg);
+  cursor: pointer;
+}
+.ch-list-item.sel {
+  background: var(--sel-bg);
+  color: var(--sel-fg);
+}
+.ch-badge {
+  flex: 0 0 44px;
+  text-align: center;
+  padding: 2px 3px;
+  margin-right: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+}
+.ch-badge.sm {
+  flex: 0 0 auto;
+  padding: 1px 4px;
+  margin-right: 5px;
+  font-size: 10px;
+}
+.ch-b-gnd { background: #1e62a8; }
+.ch-b-sid { background: #1b7d32; }
+.ch-b-star { background: #b86e00; }
+.ch-b-app { background: #a81e58; }
+.ch-item-icao {
+  flex: 0 0 auto;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  margin-right: 5px;
+  opacity: 0.85;
+}
+.ch-item-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ch-geo-dot {
+  flex: 0 0 auto;
+  margin-left: 4px;
+  padding: 1px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  background: #1ea826;
+  color: #ffffff;
+}
+/* Chart Viewer Column */
+.ch-viewer-col {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ch-pinbar {
+  display: flex;
+  align-items: center;
+  flex: 0 0 30px;
+  margin-bottom: 4px;
+  overflow: hidden;
+}
+.ch-pin-tab {
+  height: 28px;
+  padding: 0 7px;
+  margin-right: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ch-view-bar {
+  display: flex;
+  align-items: center;
+  flex: 0 0 34px;
+  margin-bottom: 4px;
+}
+.ch-page-ctl {
+  display: flex;
+  align-items: center;
+  margin-left: 4px;
+}
+.ch-pg-lbl {
+  margin: 0 5px;
+  font-family: "TU154EFB", "Consolas", "Courier New", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.ch-view-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+.ch-viewport {
+  flex: 1 1 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1a2026;
+  cursor: move;
+}
+.ch-stage {
+  position: relative;
+  transform-origin: center center;
+  flex: 0 0 auto;
+}
+.ch-img {
+  display: block;
+  pointer-events: none;
+}
+.ch-img-invert {
+  filter: invert(0.92) hue-rotate(180deg) contrast(1.06);
+}
+.ch-ownship {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  z-index: 4;
+}
+.ch-placeholder {
+  padding: 24px;
+  color: #b8ccd8;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  max-width: 440px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.ch-geo-chip {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  background: rgba(16, 22, 28, 0.82);
+  border: 1px solid rgba(180, 200, 220, 0.45);
+  color: #c8d8e6;
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.ch-geo-chip.geo-on {
+  border-color: #29c742;
+  color: #7df595;
+}
