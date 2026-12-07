@@ -19,7 +19,7 @@ Prerequisites:
   https://github.com/Unicode4all/Tu-154B2-CE) placed under `_b2ce_efb/` at repository root
 - `@microsoft/msfs-sdk` 2.1.1 installed with npm; set `MSFS_SDK_NODE_MODULES` to its `node_modules` folder if it is not
   under `port/efb/node_modules`
-- Node.js (20+), Python 3.10+, Clang / WASI SDK (for WebAssembly module compilation), Blender (for 3D glTF export)
+- Node.js (20+), Python 3.10+, Microsoft Flight Simulator 2024 SDK (WASM toolchain, default path `C:/MSFS 2024 SDK`), Blender (for 3D glTF export)
 
 Build sequence from repository root:
 1. Build the Lua 5.1 WebAssembly runtime and stage `tu154rt` with the scripts under `port/systems/vm/`.
@@ -31,4 +31,4 @@ Build sequence from repository root:
 ## Credits
 
 Based on the Tu-154M by Felis and the Tu-154 Community Edition (https://github.com/Unicode4all/Tu-154); the EFB
-tablet comes from Tu-154B2 Community Edition by Masterskaya. The files under `port/systems/fixes/` are modified upstream Lua files. See `THIRD_PARTY_NOTICES.md`.
+tablet comes from Tu-154B2 by Masterskaya and Felis (continued as Tu-154B2 Community Edition). The files under `port/systems/fixes/` are modified upstream Lua files. See `THIRD_PARTY_NOTICES.md`.

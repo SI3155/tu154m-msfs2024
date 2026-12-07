@@ -6,8 +6,8 @@
   (https://github.com/Unicode4all/Tu-154), GNU General Public License v3.0.
   The systems logic (Lua), 3D models, textures, sounds, voices and documentation of this port are taken from it or
   derived from it. The files under `port/systems/fixes/` are modified copies of upstream Lua files.
-- **Tu-154B2 Community Edition** by Masterskaya (https://github.com/Unicode4all/Tu-154B2-CE),
-  GNU General Public License v3.0: EFB tablet model and textures.
+- **Tu-154B2 by Masterskaya and Felis**, continued as **Tu-154B2 Community Edition**
+  (https://github.com/Unicode4all/Tu-154B2-CE), GNU General Public License v3.0: EFB tablet model and textures.
 
 ## Software and fonts
 
