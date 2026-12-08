@@ -20,6 +20,8 @@ local port_u = {
 	mcp_on = globalPropertyi("sim/custom/port/mcp_pitch_on"),
 	mcp_cmd = globalPropertyf("sim/custom/port/mcp_pitch_cmd"),
 	h_stab = globalPropertyf("sim/custom/port/mcp_h_stab_m"),
+	gns_flag = globalPropertyi("sim/custom/SC/GNS430_flag"),
+	gps_pz = 0,
 	v_trim = 0, v_dot = 0, v_cmd = 0,
 	m_trim = 0, m_dot = 0, m_cmd = 0,
 	h_trim = 0, h_dot = 0, h_cmd = 0,
@@ -272,6 +274,7 @@ function update()
 	passed = get(frame_time)
 	set(port_u.pitch_ok, 0)  -- tu154 fix: set again by the holders when they run this frame
 	set(port_u.roll_ok, 0)
+	if get(roll_sub_mode) ~= 3 then port_u.gps_pz = 0 end
 	MASTER = get(ismaster) ~= 1
 	local secondNav = get(absu_use_second_nav) == 1
 	local roll_mode = get(roll_main_mode)  -- 0 - выкл, 1 - штурвальный - 2 - стаб
@@ -387,7 +390,7 @@ function update()
 			toga_alt = alt
 			H_stab = alt
 		elseif pitch_submode == 4 then  -- stab H mode (tu154 fix: critically-damped altitude hold, no PU_pitch washout)
-			if get(port_u.h_stab) > -90000 then H_stab = get(port_u.h_stab) end  -- tu154 fix
+			if get(port_u.h_stab) > -90000 then H_stab = get(port_u.h_stab); set(port_u.h_stab, -99999) end  -- tu154 fix: consume one-shot
 			if passed > 0 then
 				local dt = math.min(passed, 0.1)
 				local eH = H_stab - alt
@@ -586,8 +589,8 @@ function update()
 				nvu_course = get(kln_course)
 				nvu_z = -get(kln_dev) * 1.852
 			end
-			-- GNS430 source
-			if get(show_gns) == 1 and get(show_RXP) == 0 and kln_mode then
+			-- GNS430 / UNS-1 GPS source
+			if (get(show_gns) == 1 or get(port_u.gns_flag) == 0) and get(show_RXP) == 0 and kln_mode then
 				nvu_course = get(GNS430_dtk)
 				local Z = -get(GNS430_dev) * 1.852 * 0.8
 				gps_Z_smooth = gps_Z_smooth - (gps_Z_smooth - Z) * passed
@@ -607,8 +610,13 @@ function update()
 			elseif side < -side_lim then side = -side_lim end
 			-- PID
 			local PZ = 0
-			if not kln_mode or (get(show_gns) >= 1 and kln_mode) then  -- NVU or GNS mode
+			local gps_src = (get(show_gns) >= 1 or get(port_u.gns_flag) == 0) and kln_mode
+			if not kln_mode or gps_src then  -- NVU or GPS/UNS mode
 				if passed ~= 0 then PZ = (nvu_z - nvu_z_last) / passed end
+				if gps_src and passed > 0 then
+					port_u.gps_pz = port_u.gps_pz + (PZ - port_u.gps_pz) * math.min(1, passed / 0.25)
+					PZ = port_u.gps_pz
+				end
 			else  -- KLN mode
 				if nvu_z ~= nvu_z_last then  -- new data arrived
 					if kln_frame_timer ~= 0 then

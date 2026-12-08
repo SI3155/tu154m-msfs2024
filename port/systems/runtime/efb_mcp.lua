@@ -212,6 +212,7 @@ return function(R)
   end
   local function engageVsNow(startFpm, indAlt, livePitch)
     M.alt_cap = false
+    M.h_handoff_until = 0
     put('sim/custom/port/mcp_h_stab_m', 0, -99999)
     put('sim/custom/absu/pitch_sub_mode', 0, 1)
     M.vs_fpm = roundVsTarget(startFpm)
@@ -459,6 +460,7 @@ return function(R)
       else
         M.vs_active = false
         M.alt_cap = false
+        M.h_handoff_until = 0
         put('sim/custom/port/mcp_pitch_on', 0, 0)
         put('sim/custom/port/mcp_h_stab_m', 0, -99999)
         ensureSvs()
@@ -476,6 +478,7 @@ return function(R)
       elseif M.vs_active then
         M.vs_active = false
         M.pitch_arm_until = 0
+        M.h_handoff_until = 0
         put('sim/custom/port/mcp_pitch_on', 0, 0)
       else
         ensurePitchStab(pitchM)
@@ -491,6 +494,7 @@ return function(R)
         M.vs_active = false
         M.alt_arm = false
         M.alt_cap = false
+        M.h_handoff_until = 0
         put('sim/custom/port/mcp_pitch_on', 0, 0)
         put('sim/custom/port/mcp_h_stab_m', 0, -99999)
         ensureSvs()
@@ -510,6 +514,7 @@ return function(R)
       M.at_arming = false
       M.spd_driving = false
       M.pitch_arm_until = 0
+      M.h_handoff_until = 0
       cancelTag('apr_btn')
       cancelTag('vert_btn')
       put('sim/custom/port/mcp_pitch_on', 0, 0)
@@ -540,6 +545,60 @@ return function(R)
         M.pulses[prop] = nil
       end
     end
+    -- When glareshield MCP is hidden in EFB settings, keep it completely inert so it never arms/captures 10000 ft
+    local mcpEn = zin('TU_mcp_as140_enabled') >= 0.5
+    if not mcpEn then
+      if M.wasEnabled ~= false then
+        M.wasEnabled = false
+        M.sched = {}
+        M.lat_arm = 0
+        M.vert_arm = 0
+        M.gs_armed = false
+        M.alt_arm = false
+        M.alt_cap = false
+        M.alt_prev_err = nil
+        M.vs_active = false
+        M.pitch_arm_until = 0
+        M.h_handoff_until = 0
+        if M.at_arming then
+          put('sim/custom/switchers/console/absu_speed_prepare', 0, 0)
+        end
+        M.at_arming = false
+        if M.spd_driving then
+          put('sim/custom/switchers/console/absu_speed_change', 0, 0)
+        end
+        M.spd_driving = false
+        put('sim/custom/port/at_mach_on', 0, 0)
+      end
+      if get('sim/custom/port/mcp_pitch_on') ~= 0 then put('sim/custom/port/mcp_pitch_on', 0, 0) end
+      if get('sim/custom/port/mcp_h_stab_m') > -90000 then put('sim/custom/port/mcp_h_stab_m', 0, -99999) end
+      for i = 1, #STEP_VARS do
+        local k = STEP_VARS[i]
+        M.seenStep[k] = zin('TU_mcp_step_' .. k)
+      end
+      for i = 1, #BTN_VARS do
+        local k = BTN_VARS[i]
+        M.seenBtn[k] = zin('TU_mcp_btn_' .. k)
+      end
+      zout('TU_mcp_pwr', 0)
+      zout('TU_mcp_at_state', 0)
+      zout('TU_mcp_vs_mode', 0)
+      zout('TU_mcp_ap_state', 0)
+      zout('TU_mcp_lat_mode', 0)
+      zout('TU_mcp_vert_mode', 0)
+      zout('TU_mcp_alt_arm', 0)
+      zout('TU_mcp_gs_arm', 0)
+      zout('TU_mcp_led_at', 0)
+      zout('TU_mcp_led_spd', 0)
+      zout('TU_mcp_led_hdg', 0)
+      zout('TU_mcp_led_nav', 0)
+      zout('TU_mcp_led_apr', 0)
+      zout('TU_mcp_led_alt', 0)
+      zout('TU_mcp_led_vs', 0)
+      zout('TU_mcp_led_ap', 0)
+      return
+    end
+    M.wasEnabled = true
     if #M.sched > 0 then
       local keep, run = {}, {}
       for i = 1, #M.sched do
@@ -680,6 +739,7 @@ return function(R)
             M.vs_active = false
             M.alt_arm = false
             M.alt_cap = false
+            M.h_handoff_until = 0
             put('sim/custom/port/mcp_pitch_on', 0, 0)
             put('sim/custom/port/mcp_h_stab_m', 0, -99999)
             pulse('sim/custom/buttons/console/absu_gs')
@@ -694,8 +754,12 @@ return function(R)
       if abs(get('sim/custom/switchers/console/absu_pitch_wheel_dir')) > 0.5 or consoleV or consoleM or consoleH or consoleG then
         M.vs_active = false
         M.alt_cap = false
+        M.h_handoff_until = 0
         put('sim/custom/port/mcp_pitch_on', 0, 0)
-        if consoleH then put('sim/custom/port/mcp_h_stab_m', 0, -99999) end
+        put('sim/custom/port/mcp_h_stab_m', 0, -99999)
+      end
+      if pitchSub ~= 4 and not M.pulses['sim/custom/buttons/console/absu_stab_h'] and R.t >= (M.h_handoff_until or 0) and get('sim/custom/port/mcp_h_stab_m') > -90000 then
+        put('sim/custom/port/mcp_h_stab_m', 0, -99999)
       end
       if not apEngaged or (pitchM < 2 and R.t >= (M.pitch_arm_until or 0)) then
         M.vs_active = false
@@ -703,6 +767,7 @@ return function(R)
         M.alt_arm = false
         M.alt_prev_err = nil
         M.pitch_arm_until = 0
+        M.h_handoff_until = 0
         put('sim/custom/port/mcp_pitch_on', 0, 0)
       else
         local altErr = M.alt_sel - indAlt
@@ -710,6 +775,7 @@ return function(R)
           M.vs_active = false
           M.alt_cap = false
           M.alt_prev_err = nil
+          M.h_handoff_until = 0
           if pitchSub == 5 or pitchSub == 6 then M.alt_arm = false end
           put('sim/custom/port/mcp_pitch_on', 0, 0)
         else
@@ -769,6 +835,7 @@ return function(R)
               ensureSvs()
               local svsAltM = get('sim/custom/svs/altitude')
               put('sim/custom/port/mcp_h_stab_m', 0, svsAltM + altErr * 0.3048)
+              M.h_handoff_until = R.t + 1.0
               pulse('sim/custom/buttons/console/absu_stab_h')
             end
           else

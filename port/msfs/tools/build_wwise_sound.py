@@ -37,11 +37,18 @@ BUSES = {
     "miscellaneous_outside": "{4A8B5323-F453-4DE8-BAF7-C4676658CB9F}",
 }
 ATTEN_WUID = "{60292DF5-73DF-4CD4-B755-61C8D02B90BD}"
+CUST_ATTEN_WUID = "{14BA4669-1102-4E9C-B42D-B71CD5ABD65F}"
 ATTENS = {
-    "outside_jet": ("aircraft_player_outside_turbofan_airliner_10000m_jetwhine", "{9B7C91F2-7078-448C-814B-1EAA5D87F4E7}"),
-    "outside_comb": ("aircraft_player_outside_turbofan_airliner_10000m_combustion", "{BA363F22-61E2-479C-9307-89C68E72B24D}"),
-    "outside_500m": ("aircraft_player_outside_500m", "{E0A12C5A-64A0-4AB4-B7B1-2E71146E9FE2}"),
-    "outside_100m": ("aircraft_player_outside_100m", "{312D4560-28DA-42AA-9A25-2DCE88BD6C64}"),
+    "outside_jet": ("aircraft_player_outside_turbofan_airliner_10000m_jetwhine", "{9B7C91F2-7078-448C-814B-1EAA5D87F4E7}", ATTEN_WUID),
+    "outside_comb": ("aircraft_player_outside_turbofan_airliner_10000m_combustion", "{BA363F22-61E2-479C-9307-89C68E72B24D}", ATTEN_WUID),
+    "outside_500m": ("aircraft_player_outside_500m", "{E0A12C5A-64A0-4AB4-B7B1-2E71146E9FE2}", ATTEN_WUID),
+    "outside_100m": ("aircraft_player_outside_100m", "{312D4560-28DA-42AA-9A25-2DCE88BD6C64}", ATTEN_WUID),
+    # Custom 48 m Tu-154M cabin/cockpit & apron spatial attenuations (written into Attenuations/Default Work Unit.wwu)
+    "inside_eng_cabin": ("tu154_inside_eng_cabin", "{2B7A1540-3101-4E54-9A01-154000154101}", CUST_ATTEN_WUID),
+    "inside_apu_cabin": ("tu154_inside_apu_cabin", "{2B7A1540-3102-4E54-9A02-154000154102}", CUST_ATTEN_WUID),
+    "inside_ckpt_local": ("tu154_inside_ckpt_local", "{2B7A1540-3103-4E54-9A03-154000154103}", CUST_ATTEN_WUID),
+    "inside_fwd_zone": ("tu154_inside_fwd_zone", "{2B7A1540-3104-4E54-9A04-154000154104}", CUST_ATTEN_WUID),
+    "outside_apu_250m": ("tu154_outside_apu_250m", "{2B7A1540-3105-4E54-9A05-154000154105}", CUST_ATTEN_WUID),
 }
 CONV_WUID = "{72C899CE-308C-4CA7-87C0-8E1504B1D757}"
 CONV_ID = "{6D1B890C-9826-4384-BF07-C15223E9FB56}"  # Default Conversion Settings (Vorbis Q9)
@@ -74,6 +81,7 @@ GAME_PARAMS = [
     ("TU154_LIGHTS_NOISE_GAIN", 0.0, 1.0, 0.0),
     ("TU154_ACS_TICK_GAIN", 0.0, 1.0, 0.0),
     ("TU154_RV5_GAIN", 0.0, 1.0, 0.0),
+    ("TU154_WIN_OPEN", 0.0, 1.0, 0.0),
 ]
 # Cockpit one-shot channels matching efb_voice.lua / voice_manifest.lua
 COCKPIT_CLICKS = [
@@ -101,10 +109,10 @@ COCKPIT_CLICKS = [
     ("tu154_mrp_bell", "TU_EFB_MRP_BELL", "mrp_bell", "TU_EFB_WARN_VO_GAIN", "TU154_WARN_GAIN"),
 ]
 GPU_TRANSITION_CLICKS = [
-    ("tu154_gpu_start_inn", "TU_EFB_GPU_STI", "gpu_start_inn", "Inside", ""),
-    ("tu154_gpu_start_out", "TU_EFB_GPU_STO", "gpu_start_out", "Outside", ' FullScaleDistance="30"'),
-    ("tu154_gpu_stop_inn", "TU_EFB_GPU_SPI", "gpu_stop_inn", "Inside", ""),
-    ("tu154_gpu_stop_out", "TU_EFB_GPU_SPO", "gpu_stop_out", "Outside", ' FullScaleDistance="30"'),
+    ("tu154_gpu_start_inn", "TU_EFB_GPU_STI", "gpu_start_inn", "Inside", ' PositionX="0.83" PositionY="-2.40" PositionZ="18.36"'),
+    ("tu154_gpu_start_out", "TU_EFB_GPU_STO", "gpu_start_out", "Outside", ' FullScaleDistance="10" PositionX="0.83" PositionY="-3.70" PositionZ="18.36"'),
+    ("tu154_gpu_stop_inn", "TU_EFB_GPU_SPI", "gpu_stop_inn", "Inside", ' PositionX="0.83" PositionY="-2.40" PositionZ="18.36"'),
+    ("tu154_gpu_stop_out", "TU_EFB_GPU_SPO", "gpu_stop_out", "Outside", ' FullScaleDistance="10" PositionX="0.83" PositionY="-3.70" PositionZ="18.36"'),
 ]
 def fnv1_32(text: str) -> int:
     h = 2166136261
@@ -205,8 +213,8 @@ def sound_sfx_xml(idgen: IdGen, name: str, wav_base: str, bus: str, loop: bool, 
     ]
     if atten:
         props.extend([
+            '\t\t\t\t\t<Property Name="3DPosition" Type="int16" Value="1"/>',
             '\t\t\t\t\t<Property Name="3DSpatialization" Type="int16" Value="2"/>',
-            '\t\t\t\t\t<Property Name="CenterPercentage" Type="int32"><ValueList><Value>100</Value></ValueList></Property>',
             '\t\t\t\t\t<Property Name="OverridePositioning" Type="bool" Value="True"/>',
             '\t\t\t\t\t<Property Name="UseGameAuxSends" Type="bool" Value="True"/>',
         ])
@@ -224,8 +232,8 @@ def sound_sfx_xml(idgen: IdGen, name: str, wav_base: str, bus: str, loop: bool, 
         f'\t\t\t\t\t<Reference Name="OutputBus"><ObjectRef Name="{bus}" ID="{bus_id}" WorkUnitID="{BUS_WUID}"/></Reference>',
     ]
     if atten:
-        aname, aid = ATTENS[atten]
-        refs.append(f'\t\t\t\t\t<Reference Name="Attenuation"><ObjectRef Name="{aname}" ID="{aid}" WorkUnitID="{ATTEN_WUID}"/></Reference>')
+        aname, aid, awuid = ATTENS[atten]
+        refs.append(f'\t\t\t\t\t<Reference Name="Attenuation"><ObjectRef Name="{aname}" ID="{aid}" WorkUnitID="{awuid}"/></Reference>')
     rtpc_block = ""
     if rtpcs:
         ritems = "\n".join(
@@ -260,8 +268,8 @@ def random_container_xml(idgen: IdGen, name: str, wav_bases: list, bus: str, att
     ]
     if atten:
         props.extend([
+            '\t\t\t\t\t<Property Name="3DPosition" Type="int16" Value="1"/>',
             '\t\t\t\t\t<Property Name="3DSpatialization" Type="int16" Value="2"/>',
-            '\t\t\t\t\t<Property Name="CenterPercentage" Type="int32"><ValueList><Value>100</Value></ValueList></Property>',
             '\t\t\t\t\t<Property Name="UseGameAuxSends" Type="bool" Value="True"/>',
         ])
     else:
@@ -271,8 +279,8 @@ def random_container_xml(idgen: IdGen, name: str, wav_bases: list, bus: str, att
         f'\t\t\t\t\t<Reference Name="OutputBus"><ObjectRef Name="{bus}" ID="{bus_id}" WorkUnitID="{BUS_WUID}"/></Reference>',
     ]
     if atten:
-        aname, aid = ATTENS[atten]
-        refs.append(f'\t\t\t\t\t<Reference Name="Attenuation"><ObjectRef Name="{aname}" ID="{aid}" WorkUnitID="{ATTEN_WUID}"/></Reference>')
+        aname, aid, awuid = ATTENS[atten]
+        refs.append(f'\t\t\t\t\t<Reference Name="Attenuation"><ObjectRef Name="{aname}" ID="{aid}" WorkUnitID="{awuid}"/></Reference>')
     children = []
     for wb in wav_bases:
         cid = guid_for(f"rcsnd:{name}:{wb}")
@@ -375,9 +383,9 @@ def build_definitions(manifest: dict):
             ("Volume", "TU154_GND_VEL", slider_curve([(0, 0.0), (8, 0.15), (50, 0.60), (130, 1.0)])),
         ],
     )
-    add_rc("CENTER_TOUCHDOWN", ["tu154_td_1", "tu154_td_2"], "grounds_outside", atten="outside_100m")
-    add_rc("LEFT_TOUCHDOWN", ["tu154_td_3", "tu154_skid_dry"], "grounds_outside", atten="outside_100m")
-    add_rc("RIGHT_TOUCHDOWN", ["tu154_td_4", "tu154_skid_dry"], "grounds_outside", atten="outside_100m")
+    add_rc("CENTER_TOUCHDOWN", ["tu154_td_nose", "tu154_td_1", "tu154_td_2"], "grounds_outside", atten="outside_100m")
+    add_rc("LEFT_TOUCHDOWN", ["tu154_td_main", "tu154_td_3", "tu154_skid_dry"], "grounds_outside", atten="outside_100m")
+    add_rc("RIGHT_TOUCHDOWN", ["tu154_td_main", "tu154_td_4", "tu154_skid_dry"], "grounds_outside", atten="outside_100m")
     add_sfx("FUSELAGE_SCRAPE", "tu154_scrape", "grounds_outside", loop=True, atten="outside_100m")
     xml_ground.extend([
         '    <Sound WwiseData="true" WwiseEvent="GROUND_ROLL_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.20" FullScaleDistance="25" SimVar="SIM ON GROUND" Units="Bool">',
@@ -429,32 +437,25 @@ def build_definitions(manifest: dict):
         '      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>',
     ]
     add_sfx(
-        "ENG_INN_MID", "tu154_eng_inn_mid", "jetwhine_inside", loop=True, base_db=-3.0,
+        "ENG_INN_MID", "tu154_eng_inn_mid", "jetwhine_inside", loop=True, atten="inside_eng_cabin", base_db=4.5,
         rtpcs=[
-            ("Pitch", "TU154_ENG_N2", [(0, ratio_to_cents(0.20)), (5, ratio_to_cents(0.40)), (70, 0.0), (100, ratio_to_cents(1.30))]),
-            ("Volume", "TU154_ENG_N2", [(0, -96.0), (8, -24.0), (22, -16.0), (38, -11.5), (58, -8.5), (76, -4.5), (90, -2.0), (100, 1.0)]),
+            # pitch top kept at 2.3x; the 700 Hz low-pass in build_sound.py keeps the cockpit low-led
+            ("Pitch", "TU154_ENG_N2", [(0, ratio_to_cents(0.20)), (5, ratio_to_cents(0.40)), (70, 0.0), (100, ratio_to_cents(2.30))]),
+            ("Volume", "TU154_ENG_N2", [(0, -96.0), (5, -25.0), (15, -17.0), (35, -10.0), (55, -5.5), (72, -3.0), (88, -0.8), (100, 1.5)]),
             make_gain_rtpc("TU154_ENG_GAIN"), *INN_FLIGHT,
         ],
     )
     add_sfx(
-        "ENG_OUT_IDLE", "tu154_eng_out_idle", "jetwhine_outside", loop=True, atten="outside_jet", base_db=-7.0,
+        "ENG_INN_HOWL", "tu154_eng_howl", "jetwhine_inside", loop=True, atten="inside_eng_cabin", base_db=-1.0,
         rtpcs=[
-            ("Pitch", "TU154_ENG_N2", [(0, ratio_to_cents(0.20)), (5, ratio_to_cents(0.40)), (71, 0.0), (100, ratio_to_cents(1.35))]),
-            ("Volume", "TU154_ENG_N2", [(0, -96.0), (8, -22.0), (22, -16.0), (38, -14.0), (58, -12.0), (76, -10.0), (100, -14.0)]),
-            make_gain_rtpc("TU154_ENG_GAIN"),
+            ("Pitch", "TU154_TAS", [(0, ratio_to_cents(0.60)), (40, ratio_to_cents(0.65)), (180, 0.0), (340, ratio_to_cents(1.20))]),
+            ("Volume", "TU154_ENG_N1", [(0, -96.0), (40, -40.0), (60, -16.0), (78, -6.0), (95, 0.0), (110, 1.0)]),
+            make_gain_rtpc("TU154_ENG_GAIN"), *INN_FLIGHT,
         ],
     )
+    # Low roar 3D-positioned at rear nacelles with inside_eng_cabin (+4.8 dB base gives exact -6.0 dB net in cockpit at 34 m while swelling +10 dB naturally in rear cabin with L/R stereo spread)
     add_sfx(
-        "ENG_OUT_JET", "tu154_eng_out_jet", "jetwhine_outside", loop=True, atten="outside_comb", base_db=0.0,
-        rtpcs=[
-            ("Pitch", "TU154_ENG_N2", [(20, ratio_to_cents(0.80)), (71, 0.0), (100, ratio_to_cents(1.15))]),
-            ("Volume", "TU154_ENG_N2", [(20, -40.0), (35, -22.0), (58, -16.0), (76, -10.0), (88, -3.0), (100, 5.0)]),
-            make_gain_rtpc("TU154_ENG_GAIN"),
-        ],
-    )
-    # Roar layers (gen_engine_roar.py, shaped to Tu-154M video octave bands): follow N1 (thrust), not N2, and barely change pitch, so the sound gets deeper and fuller with power as in the recordings.
-    add_sfx(
-        "ENG_INN_ROAR", "tu154_eng_inn_roar", "jetwhine_inside", loop=True, base_db=-6.0,
+        "ENG_INN_ROAR", "tu154_eng_inn_roar", "jetwhine_inside", loop=True, atten="inside_eng_cabin", base_db=4.8,
         rtpcs=[
             ("Pitch", "TU154_ENG_N1", [(20, ratio_to_cents(0.80)), (34.5, ratio_to_cents(0.88)), (100, ratio_to_cents(1.08))]),
             ("Volume", "TU154_ENG_N1", [(0, -96.0), (10, -48.0), (20, -40.0), (34.5, -34.0), (60, -17.0), (75, -10.0), (85, -4.5), (95, -1.0), (100, 0.0), (110, 1.0)]),
@@ -462,151 +463,111 @@ def build_definitions(manifest: dict):
         ],
     )
     add_sfx(
-        "ENG_OUT_ROAR", "tu154_eng_out_roar", "jetwhine_outside", loop=True, atten="outside_comb", base_db=2.0,
+        "ENG_INN_WIN", "tu154_eng_out_idle", "jetwhine_inside", loop=True, atten="inside_ckpt_local", base_db=-1.5,
         rtpcs=[
-            ("Pitch", "TU154_ENG_N1", [(20, ratio_to_cents(0.80)), (34.5, ratio_to_cents(0.85)), (100, ratio_to_cents(1.05))]),
-            ("Volume", "TU154_ENG_N1", [(0, -96.0), (10, -48.0), (20, -42.0), (34.5, -32.0), (60, -15.0), (75, -8.0), (88, -2.5), (98, 0.0), (105, 1.0)]),
-            make_gain_rtpc("TU154_ENG_GAIN"),
-        ],
-    )
-    # Rasp layers: harsh, unsteady 0.4-2.5 kHz only above ~65 % N1, so takeoff power sounds rough and idle stays smooth.
-    add_sfx(
-        "ENG_INN_RASP", "tu154_eng_inn_rasp", "jetwhine_inside", loop=True, base_db=-30.0,
-        rtpcs=[
-            ("Pitch", "TU154_ENG_N1", [(55, ratio_to_cents(0.94)), (100, ratio_to_cents(1.05))]),
-            ("Volume", "TU154_ENG_N1", [(0, -96.0), (55, -60.0), (65, -34.0), (75, -20.0), (85, -10.0), (95, -3.0), (100, 0.0), (110, 1.0)]),
-            make_gain_rtpc("TU154_ENG_GAIN"), *INN_FLIGHT,
-        ],
-    )
-    add_sfx(
-        "ENG_OUT_RASP", "tu154_eng_out_rasp", "jetwhine_outside", loop=True, atten="outside_comb", base_db=-16.0,
-        rtpcs=[
-            ("Pitch", "TU154_ENG_N1", [(55, ratio_to_cents(0.94)), (100, ratio_to_cents(1.05))]),
-            ("Volume", "TU154_ENG_N1", [(0, -96.0), (55, -60.0), (65, -34.0), (75, -20.0), (85, -10.0), (95, -3.0), (100, 0.0), (110, 1.0)]),
-            make_gain_rtpc("TU154_ENG_GAIN"),
-        ],
-    )
-    # Outside fan blade tone: videos show it at ~25.2 Hz x N1 % (idle ~870 Hz, takeoff ~2480 Hz), 15-25 dB above its neighbours.
-    add_sfx(
-        "ENG_OUT_FAN", "tu154_eng_out_fan", "jetwhine_outside", loop=True, atten="outside_jet", base_db=-12.0,
-        rtpcs=[
-            ("Pitch", "TU154_ENG_N1", [(n1, ratio_to_cents(25.2 * n1 / 1500.0)) for n1 in range(15, 115, 5)]),
-            ("Volume", "TU154_ENG_N1", [(0, -96.0), (10, -60.0), (15, -44.0), (25, -22.0), (34.5, -14.0), (60, -8.0), (80, -2.5), (98, 0.0), (110, 1.0)]),
+            ("Pitch", "TU154_ENG_N2", [(0, ratio_to_cents(0.20)), (5, ratio_to_cents(0.40)), (71, 0.0), (100, ratio_to_cents(2.00))]),
+            ("Volume", "TU154_ENG_N2", [(0, -96.0), (5, -24.0), (15, -14.0), (45, -6.0), (75, -2.0), (100, 1.0)]),
+            ("Volume", "TU154_WIN_OPEN", slider_curve([(0.0, 0.0), (0.05, 0.08), (0.35, 0.55), (1.0, 1.0)])),
             make_gain_rtpc("TU154_ENG_GAIN"),
         ],
     )
     add_sfx(
-        "ENG_INN_FAN", "tu154_eng_inn_fan", "jetwhine_inside", loop=True, base_db=-9.0,
+        "ENG_OUT_IDLE", "tu154_eng_out_idle", "jetwhine_outside", loop=True, atten="outside_jet", base_db=0.0,
         rtpcs=[
-            ("Pitch", "TU154_ENG_N1", [(n1, ratio_to_cents(25.2 * n1 / 1500.0)) for n1 in range(15, 115, 5)]),
-            ("Volume", "TU154_ENG_N1", [(0, -96.0), (10, -60.0), (15, -40.0), (25, -20.0), (34.5, -12.0), (60, -6.0), (80, -2.0), (98, 0.0), (110, 1.0)]),
-            make_gain_rtpc("TU154_ENG_GAIN"), *INN_FLIGHT,
-        ],
-    )
-    # Buzz-saw layer, outside only
-    add_sfx(
-        "ENG_OUT_BUZZ", "tu154_eng_out_buzz", "jetwhine_outside", loop=True, atten="outside_jet", base_db=-6.0,
-        rtpcs=[
-            ("Pitch", "TU154_ENG_N1", [(n1, ratio_to_cents(25.2 * n1 / 1500.0)) for n1 in range(15, 115, 5)]),
-            ("Volume", "TU154_ENG_N1", [(0, -96.0), (15, -55.0), (25, -36.0), (34.5, -26.0), (60, -13.0), (75, -7.0), (88, -2.5), (98, 0.0), (110, 1.0)]),
+            ("Pitch", "TU154_ENG_N2", [(0, ratio_to_cents(0.20)), (5, ratio_to_cents(0.40)), (71, 0.0), (100, ratio_to_cents(2.00))]),
+            ("Volume", "TU154_ENG_N2", [(0, -96.0), (5, -24.0), (12, -15.0), (35, -7.0), (55, -3.5), (75, -1.5), (100, 1.5)]),
             make_gain_rtpc("TU154_ENG_GAIN"),
         ],
     )
     add_sfx(
-        "ENG_START_INN", "tu154_eng_inn_start", "jetwhine_inside", loop=False, base_db=-7.0,
+        "ENG_OUT_JET", "tu154_eng_out_jet", "jetwhine_outside", loop=True, atten="outside_comb", base_db=2.5,
         rtpcs=[
-            ("Volume", "TU154_ENG_N2", [(0, 0.0), (32, 0.0), (42, -12.0), (48, -96.0)]),
+            ("Pitch", "TU154_ENG_N2", [(0, ratio_to_cents(0.68)), (5, ratio_to_cents(0.76)), (71, 0.0), (100, ratio_to_cents(1.40))]),
+            ("Volume", "TU154_ENG_N2", [(0, -96.0), (20, -34.0), (40, -18.0), (60, -10.0), (76, -4.5), (88, -0.5), (100, 3.5)]),
             make_gain_rtpc("TU154_ENG_GAIN"),
         ],
     )
     add_sfx(
-        "ENG_START_OUT", "tu154_eng_out_start", "jetwhine_outside", loop=False, atten="outside_jet", base_db=-11.0,
+        "ENG_START_INN", "tu154_eng_inn_start", "jetwhine_inside", loop=False, atten="inside_eng_cabin", base_db=5.5,
         rtpcs=[
-            ("Volume", "TU154_ENG_N2", [(0, 0.0), (32, 0.0), (42, -12.0), (48, -96.0)]),
+            ("Volume", "TU154_ENG_N2", [(0, 0.0), (36, 0.0), (45, -12.0), (50, -96.0)]),
             make_gain_rtpc("TU154_ENG_GAIN"),
         ],
     )
     add_sfx(
-        "ENG_REV_INN", "tu154_eng_inn_rev", "jetwhine_inside", loop=True,
+        "ENG_START_OUT", "tu154_eng_out_start", "jetwhine_outside", loop=False, atten="outside_jet", base_db=-5.0,
         rtpcs=[
-            ("Pitch", "TU154_ENG_N2", [(50, ratio_to_cents(0.72)), (78, 0.0), (95, ratio_to_cents(1.17))]),
-            ("Volume", "TU154_ENG_REV", slider_curve([(10, 0.15), (100, 0.85)])),
+            ("Volume", "TU154_ENG_N2", [(0, 0.0), (36, 0.0), (45, -12.0), (50, -96.0)]),
             make_gain_rtpc("TU154_ENG_GAIN"),
         ],
     )
     add_sfx(
-        "ENG_REV_OUT", "tu154_eng_out_rev", "jetwhine_outside", loop=True, atten="outside_comb", base_db=-6.0,
+        "ENG_REV_INN", "tu154_eng_inn_rev", "jetwhine_inside", loop=True, atten="inside_eng_cabin", base_db=8.5,
         rtpcs=[
+            ("Pitch", "TU154_ENG_N2", [(50, ratio_to_cents(0.72)), (78, 0.0), (98, ratio_to_cents(1.18))]),
+            ("Volume", "TU154_ENG_REV", slider_curve([(10, 0.15), (100, 0.90)])),
+            make_gain_rtpc("TU154_ENG_GAIN"),
+        ],
+    )
+    add_sfx(
+        "ENG_REV_OUT", "tu154_eng_out_rev", "jetwhine_outside", loop=True, atten="outside_comb", base_db=1.0,
+        rtpcs=[
+            ("Pitch", "TU154_ENG_N2", [(50, ratio_to_cents(0.75)), (78, 0.0), (98, ratio_to_cents(1.15))]),
             ("Volume", "TU154_ENG_REV", slider_curve([(10, 0.20), (100, 1.00)])),
             make_gain_rtpc("TU154_ENG_GAIN"),
         ],
     )
     for idx in (1, 2, 3):
         px, py, pz = eng_pos[idx]
+        pos_attr = f'PositionX="{px:.2f}" PositionY="{py:.2f}" PositionZ="{pz:.2f}"'
         xml_simvar.extend([
-            f'    <Sound WwiseData="true" WwiseEvent="ENG_INN_MID" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N2" Units="Percent" Index="{idx}">',
+            f'    <Sound WwiseData="true" WwiseEvent="ENG_INN_MID" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" {pos_attr} SimVar="TURB ENG N2" Units="Percent" Index="{idx}">',
             '      <Range LowerBound="2.0" UpperBound="115.0"/>',
             f'      <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N2"/>',
             '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
             '    </Sound>',
-            f'    <Sound WwiseData="true" WwiseEvent="ENG_OUT_IDLE" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="65" PositionX="{px:.2f}" PositionY="{py:.2f}" PositionZ="{pz:.2f}" SimVar="TURB ENG N2" Units="Percent" Index="{idx}">',
+            f'    <Sound WwiseData="true" WwiseEvent="ENG_INN_ROAR" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" {pos_attr} SimVar="TURB ENG N1" Units="Percent" Index="{idx}">',
+            '      <Range LowerBound="8.0" UpperBound="120.0"/>',
+            f'      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N1"/>',
+            '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
+            '    </Sound>',
+            f'    <Sound WwiseData="true" WwiseEvent="ENG_INN_HOWL" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" {pos_attr} SimVar="TURB ENG N1" Units="Percent" Index="{idx}">',
+            '      <Range LowerBound="40.0" UpperBound="120.0"/>',
+            f'      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N1"/>',
+            '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
+            '    </Sound>',
+            f'    <Sound WwiseData="true" WwiseEvent="ENG_OUT_IDLE" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="75" ConeHeading="0" CancelConeHeadingWhenInside="true" {pos_attr} SimVar="TURB ENG N2" Units="Percent" Index="{idx}">',
             '      <Range LowerBound="2.0" UpperBound="115.0"/>',
             f'      <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N2"/>',
             '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
             '    </Sound>',
-            f'    <Sound WwiseData="true" WwiseEvent="ENG_OUT_JET" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="{px:.2f}" PositionY="{py:.2f}" PositionZ="{pz:.2f}" SimVar="TURB ENG N2" Units="Percent" Index="{idx}">',
-            '      <Range LowerBound="20.0" UpperBound="115.0"/>',
+            f'    <Sound WwiseData="true" WwiseEvent="ENG_OUT_JET" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="135" ConeHeading="180" CancelConeHeadingWhenInside="true" {pos_attr} SimVar="TURB ENG N2" Units="Percent" Index="{idx}">',
+            '      <Range LowerBound="18.0" UpperBound="115.0"/>',
             f'      <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N2"/>',
             '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
             '    </Sound>',
-            f'    <Sound WwiseData="true" WwiseEvent="ENG_INN_ROAR" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N1" Units="Percent" Index="{idx}">',
-            '      <Range LowerBound="8.0" UpperBound="120.0"/>',
-            f'      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N1"/>',
-            '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
-            '    </Sound>',
-            f'    <Sound WwiseData="true" WwiseEvent="ENG_OUT_ROAR" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="{px:.2f}" PositionY="{py:.2f}" PositionZ="{pz:.2f}" SimVar="TURB ENG N1" Units="Percent" Index="{idx}">',
-            '      <Range LowerBound="8.0" UpperBound="120.0"/>',
-            f'      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N1"/>',
-            '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
-            '    </Sound>',
-            f'    <Sound WwiseData="true" WwiseEvent="ENG_INN_RASP" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N1" Units="Percent" Index="{idx}">',
-            '      <Range LowerBound="50.0" UpperBound="120.0"/>',
-            f'      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N1"/>',
-            '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
-            '    </Sound>',
-            f'    <Sound WwiseData="true" WwiseEvent="ENG_OUT_RASP" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="{px:.2f}" PositionY="{py:.2f}" PositionZ="{pz:.2f}" SimVar="TURB ENG N1" Units="Percent" Index="{idx}">',
-            '      <Range LowerBound="50.0" UpperBound="120.0"/>',
-            f'      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N1"/>',
-            '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
-            '    </Sound>',
-            f'    <Sound WwiseData="true" WwiseEvent="ENG_OUT_FAN" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="90" PositionX="{px:.2f}" PositionY="{py:.2f}" PositionZ="{pz:.2f}" SimVar="TURB ENG N1" Units="Percent" Index="{idx}">',
-            '      <Range LowerBound="10.0" UpperBound="120.0"/>',
-            f'      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N1"/>',
-            '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
-            '    </Sound>',
-            f'    <Sound WwiseData="true" WwiseEvent="ENG_INN_FAN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N1" Units="Percent" Index="{idx}">',
-            '      <Range LowerBound="10.0" UpperBound="120.0"/>',
-            f'      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N1"/>',
-            '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
-            '    </Sound>',
-            f'    <Sound WwiseData="true" WwiseEvent="ENG_OUT_BUZZ" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="90" PositionX="{px:.2f}" PositionY="{py:.2f}" PositionZ="{pz:.2f}" SimVar="TURB ENG N1" Units="Percent" Index="{idx}">',
-            '      <Range LowerBound="10.0" UpperBound="120.0"/>',
-            f'      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N1"/>',
-            '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
-            '    </Sound>',
-            f'    <Sound WwiseData="true" WwiseEvent="ENG_START_INN" ViewPoint="Inside" Continuous="false" FadeOutType="1" FadeOutTime="0.20" SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="{idx}">',
+            f'    <Sound WwiseData="true" WwiseEvent="ENG_START_INN" ViewPoint="Inside" Continuous="false" FadeOutType="1" FadeOutTime="0.30" {pos_attr} SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="{idx}">',
             '      <Range LowerBound="0.5"/>',
             f'      <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N2"/>',
             '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
             '    </Sound>',
-            f'    <Sound WwiseData="true" WwiseEvent="ENG_START_OUT" ViewPoint="Outside" Continuous="false" FadeOutType="1" FadeOutTime="0.20" FullScaleDistance="65" PositionX="{px:.2f}" PositionY="{py:.2f}" PositionZ="{pz:.2f}" SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="{idx}">',
+            f'    <Sound WwiseData="true" WwiseEvent="ENG_START_OUT" ViewPoint="Outside" Continuous="false" FadeOutType="1" FadeOutTime="0.30" FullScaleDistance="55" ConeHeading="0" CancelConeHeadingWhenInside="true" {pos_attr} SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="{idx}">',
             '      <Range LowerBound="0.5"/>',
             f'      <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N2"/>',
             '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
             '    </Sound>',
         ])
+    for win_lv, eng_i, wx in (("TU_anim_cockpit_window_left", 1, -0.88), ("TU_anim_cockpit_window_right", 3, 0.88)):
+        xml_simvar.extend([
+            f'    <Sound WwiseData="true" WwiseEvent="ENG_INN_WIN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.20" PositionX="{wx:.2f}" PositionY="-1.15" PositionZ="20.95" LocalVarEX1="{win_lv}">',
+            '      <Range LowerBound="0.05"/>',
+            f'      <WwiseRTPC LocalVarEX1="{win_lv}" RTPCName="TU154_WIN_OPEN"/>',
+            f'      <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="{eng_i}" RTPCName="TU154_ENG_N2"/>',
+            '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
+            '    </Sound>',
+        ])
     # flight-state RTPCs on the cockpit engine loops
-    _inn_ev = ('"ENG_INN_MID"', '"ENG_INN_ROAR"', '"ENG_INN_RASP"', '"ENG_INN_FAN"')
+    _inn_ev = ('"ENG_INN_MID"', '"ENG_INN_ROAR"', '"ENG_INN_HOWL"')
     _out, _in_inn = [], False
     for _ln in xml_simvar:
         if _ln.lstrip().startswith("<Sound ") and "WwiseEvent=" in _ln:
@@ -618,68 +579,70 @@ def build_definitions(manifest: dict):
     xml_simvar[:] = _out
     for idx in (1, 3):
         px, py, pz = eng_pos[idx]
+        pos_attr = f'PositionX="{px:.2f}" PositionY="{py:.2f}" PositionZ="{pz:.2f}"'
         xml_simvar.extend([
-            f'    <Sound WwiseData="true" WwiseEvent="ENG_REV_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="{idx}">',
+            f'    <Sound WwiseData="true" WwiseEvent="ENG_REV_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" {pos_attr} SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="{idx}">',
             '      <Range LowerBound="10.0"/>',
             f'      <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N2"/>',
             f'      <WwiseRTPC SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_REV"/>',
             '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
             '    </Sound>',
-            f'    <Sound WwiseData="true" WwiseEvent="ENG_REV_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="90" PositionX="{px:.2f}" PositionY="{py:.2f}" PositionZ="{pz:.2f}" SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="{idx}">',
+            f'    <Sound WwiseData="true" WwiseEvent="ENG_REV_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="0" CancelConeHeadingWhenInside="true" {pos_attr} SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="{idx}">',
             '      <Range LowerBound="10.0"/>',
+            f'      <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N2"/>',
             f'      <WwiseRTPC SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_REV"/>',
             '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
             '    </Sound>',
         ])
     add_sfx(
-        "APU_INN", "tu154_apu_inn", "miscellaneous_inside", loop=True, base_db=-6.0,
+        "APU_INN", "tu154_apu_inn", "miscellaneous_inside", loop=True, atten="inside_apu_cabin", base_db=4.0,
         rtpcs=[
             ("Pitch", "TU154_APU_N1", [(5, ratio_to_cents(0.55)), (20, ratio_to_cents(0.80)), (50, ratio_to_cents(0.96)), (100, ratio_to_cents(1.10))]),
-            ("Volume", "TU154_APU_N1", slider_curve([(4, 0.04), (40, 0.25), (100, 0.45)])),
+            ("Volume", "TU154_APU_N1", slider_curve([(4, 0.05), (40, 0.45), (100, 0.85)])),
             make_gain_rtpc("TU154_ENG_GAIN"),
         ],
     )
     add_sfx(
-        "APU_OUT", "tu154_apu_out", "jetwhine_outside", loop=True, atten="outside_jet", base_db=-9.0,
+        "APU_OUT", "tu154_apu_out", "jetwhine_outside", loop=True, atten="outside_apu_250m", base_db=-7.5,
         rtpcs=[
             ("Pitch", "TU154_APU_N1", [(5, ratio_to_cents(0.55)), (20, ratio_to_cents(0.80)), (50, ratio_to_cents(0.96)), (100, ratio_to_cents(1.10))]),
             ("Volume", "TU154_APU_N1", slider_curve([(4, 0.08), (40, 0.55), (100, 0.90)])),
             make_gain_rtpc("TU154_ENG_GAIN"),
         ],
     )
-    add_sfx("GPU_INN", "tu154_gpu_inn", "miscellaneous_inside", loop=True, base_db=-6.0, rtpcs=[make_gain_rtpc("TU154_CK_GAIN")])
-    add_sfx("GPU_OUT", "tu154_gpu_out", "miscellaneous_outside", loop=True, atten="outside_500m", base_db=-8.0)
-    add_sfx("INVERTERS", "tu154_inverters", "miscellaneous_inside", loop=True, base_db=ratio_to_db(0.35), rtpcs=[make_gain_rtpc("TU154_INVERTER_GAIN")])
-    # Felis air_noise.wav is the air-conditioning hiss (Felis drives it by air usage); X-Plane supplied the wind.
-    add_sfx("WIND_INN", "tu154_wind_inn", "winds_inside", loop=True, base_db=WIND_INN_DB, rtpcs=[
+    add_sfx("GPU_INN", "tu154_gpu_inn", "miscellaneous_inside", loop=True, atten="inside_fwd_zone", base_db=-5.5, rtpcs=[make_gain_rtpc("TU154_CK_GAIN")])
+    add_sfx("GPU_OUT", "tu154_gpu_out", "miscellaneous_outside", loop=True, atten="outside_100m", base_db=-9.5)
+    add_sfx("INVERTERS", "tu154_inverters", "miscellaneous_inside", loop=True, atten="inside_fwd_zone", base_db=-17.0, rtpcs=[make_gain_rtpc("TU154_INVERTER_GAIN")])
+    # Nose windshield boundary-layer rush (WIND_INN at Z=+21.90 m, fades toward rear cabin) + even cabin conditioning (AIR_NOISE)
+    add_sfx("WIND_INN", "tu154_wind_inn", "winds_inside", loop=True, atten="inside_fwd_zone", base_db=WIND_INN_DB, rtpcs=[
         ("Volume", "TU154_IAS", [(0, -96.0), (20, -45.0), (40, -30.0), (80, -21.0), (120, -16.0), (160, -12.0), (200, -8.5), (250, -4.0), (300, 0.0), (350, 2.0), (450, 4.0)]),
         ("Volume", "TU154_GEAR", [(0, 0.0), (100, 3.0)]),
         ("Volume", "TU154_FLAPS", [(0, 0.0), (100, 2.0)]),
         make_gain_rtpc("TU154_WIND_GAIN")])
     add_sfx("AIR_NOISE", "tu154_air_noise", "winds_inside", loop=True, base_db=-5.0, rtpcs=[("Volume", "TU154_IAS", slider_curve([(40, 0.02), (160, 0.25), (280, 0.55), (350, 0.75)])), make_gain_rtpc("TU154_WIND_GAIN")])
     xml_simvar.extend([
-        '    <Sound WwiseData="true" WwiseEvent="APU_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" LocalVarEX1="TU_eng_apu_n1">',
+        '    <Sound WwiseData="true" WwiseEvent="APU_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" PositionX="0.00" PositionY="-1.20" PositionZ="-16.20" LocalVarEX1="TU_eng_apu_n1">',
         '      <Range LowerBound="4.0" UpperBound="115.0"/>',
         '      <WwiseRTPC LocalVarEX1="TU_eng_apu_n1" RTPCName="TU154_APU_N1"/>',
         '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
         '    </Sound>',
-        '    <Sound WwiseData="true" WwiseEvent="APU_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" FullScaleDistance="45" PositionX="0.00" PositionY="-1.20" PositionZ="-16.20" LocalVarEX1="TU_eng_apu_n1">',
+        '    <Sound WwiseData="true" WwiseEvent="APU_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" FullScaleDistance="14" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="0.00" PositionY="-1.20" PositionZ="-16.20" LocalVarEX1="TU_eng_apu_n1">',
         '      <Range LowerBound="4.0" UpperBound="115.0"/>',
         '      <WwiseRTPC LocalVarEX1="TU_eng_apu_n1" RTPCName="TU154_APU_N1"/>',
         '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
         '    </Sound>',
-        '    <Sound WwiseData="true" WwiseEvent="GPU_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" LocalVarEX1="TU_anim_gpu_work">',
+        '    <Sound WwiseData="true" WwiseEvent="GPU_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" PositionX="0.83" PositionY="-2.40" PositionZ="18.36" LocalVarEX1="TU_anim_gpu_work">',
         '      <Range LowerBound="0.95"/>',
         '      <WwiseRTPC LocalVarEX1="TU_EFB_CK_GAIN" RTPCName="TU154_CK_GAIN"/>',
         '    </Sound>',
-        '    <Sound WwiseData="true" WwiseEvent="GPU_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" FullScaleDistance="30" LocalVarEX1="TU_anim_gpu_work">',
+        '    <Sound WwiseData="true" WwiseEvent="GPU_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" FullScaleDistance="10" PositionX="0.83" PositionY="-3.70" PositionZ="18.36" LocalVarEX1="TU_anim_gpu_work">',
         '      <Range LowerBound="0.95"/>',
         '    </Sound>',
-        '    <Sound WwiseData="true" WwiseEvent="INVERTERS" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.35" LocalVarEX1="TU_EFB_INVERTER">',
+        '    <Sound WwiseData="true" WwiseEvent="INVERTERS" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.35" PositionX="0.00" PositionY="-2.20" PositionZ="18.20" LocalVarEX1="TU_EFB_INVERTER">',
         '      <Range LowerBound="0.01"/>',
         '      <WwiseRTPC LocalVarEX1="TU_EFB_INVERTER" RTPCName="TU154_INVERTER_GAIN"/>',
         '    </Sound>',
-        '    <Sound WwiseData="true" WwiseEvent="WIND_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.5" SimVar="AIRSPEED INDICATED" Units="knots">',
+        '    <Sound WwiseData="true" WwiseEvent="WIND_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.5" PositionX="0.00" PositionY="-1.10" PositionZ="21.90" SimVar="AIRSPEED INDICATED" Units="knots">',
         '      <Range LowerBound="15.0"/>',
         '      <WwiseRTPC SimVar="AIRSPEED INDICATED" Units="knots" RTPCName="TU154_IAS"/>',
         '      <WwiseRTPC SimVar="GEAR TOTAL PCT EXTENDED" Units="Percent" RTPCName="TU154_GEAR"/>',
@@ -729,9 +692,9 @@ def build_definitions(manifest: dict):
             out_wav,
             "miscellaneous_outside" if is_out else "miscellaneous_inside",
             loop=False,
-            atten="outside_500m" if is_out else None,
+            atten="outside_100m" if is_out else "inside_fwd_zone",
             rtpcs=None if is_out else [make_gain_rtpc("TU154_CK_GAIN")],
-            base_db=-8.0 if is_out else -4.0,
+            base_db=-9.5 if is_out else -4.0,
         )
         for lo, hi in (("0.5", "1.5"), ("1.5", "2.5")):
             xml_simvar.extend([
@@ -741,26 +704,32 @@ def build_definitions(manifest: dict):
                 '    </Sound>',
             ])
     add_sfx("SIREN_LONG", "tu154_siren_long", "warning_inside", loop=True, rtpcs=[make_gain_rtpc("TU154_SIREN_GAIN")])
-    add_sfx("LIGHTS_NOISE", "tu154_lights_noise", "winds_inside", loop=True, base_db=ratio_to_db(0.35), rtpcs=[make_gain_rtpc("TU154_LIGHTS_NOISE_GAIN")])
-    add_sfx("ACS_TICK", "tu154_acs_tick", "miscellaneous_inside", loop=True, base_db=-18.0, rtpcs=[make_gain_rtpc("TU154_ACS_TICK_GAIN")])
-    add_sfx("COCKPIT_FAN", "tu154_cockpit_fan", "miscellaneous_inside", loop=True, base_db=-12.0, rtpcs=[make_gain_rtpc("TU154_CK_GAIN")])
+    add_sfx("LIGHTS_NOISE", "tu154_lights_noise", "winds_inside", loop=True, atten="inside_fwd_zone", base_db=ratio_to_db(0.35), rtpcs=[make_gain_rtpc("TU154_LIGHTS_NOISE_GAIN")])
+    add_sfx("ACS_TICK", "tu154_acs_tick", "miscellaneous_inside", loop=True, atten="inside_ckpt_local", base_db=-18.0, rtpcs=[make_gain_rtpc("TU154_ACS_TICK_GAIN")])
+    add_sfx("COCKPIT_FAN", "tu154_cockpit_fan", "miscellaneous_inside", loop=True, atten="inside_ckpt_local", base_db=-11.5, rtpcs=[make_gain_rtpc("TU154_CK_GAIN")])
     xml_simvar.extend([
         '    <Sound WwiseData="true" WwiseEvent="SIREN_LONG" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.08" LocalVarEX1="TU_EFB_SIREN">',
         '      <Range LowerBound="0.01"/>',
         '      <WwiseRTPC LocalVarEX1="TU_EFB_SIREN" RTPCName="TU154_SIREN_GAIN"/>',
         '    </Sound>',
-        '    <Sound WwiseData="true" WwiseEvent="LIGHTS_NOISE" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" LocalVarEX1="TU_EFB_LIGHTS_NOISE">',
+        '    <Sound WwiseData="true" WwiseEvent="LIGHTS_NOISE" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" PositionX="0.00" PositionY="-2.60" PositionZ="18.00" LocalVarEX1="TU_EFB_LIGHTS_NOISE">',
         '      <Range LowerBound="0.01"/>',
         '      <WwiseRTPC LocalVarEX1="TU_EFB_LIGHTS_NOISE" RTPCName="TU154_LIGHTS_NOISE_GAIN"/>',
         '    </Sound>',
-        '    <Sound WwiseData="true" WwiseEvent="ACS_TICK" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.20" LocalVarEX1="TU_EFB_ACS_TICK">',
+        '    <Sound WwiseData="true" WwiseEvent="ACS_TICK" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.20" PositionX="0.00" PositionY="-1.35" PositionZ="21.55" LocalVarEX1="TU_EFB_ACS_TICK">',
         '      <Range LowerBound="0.02"/>',
         '      <WwiseRTPC LocalVarEX1="TU_EFB_ACS_TICK" RTPCName="TU154_ACS_TICK_GAIN"/>',
         '    </Sound>',
     ])
+    fan_pos = {
+        1: (-0.52, -0.78, 21.05),
+        2: (0.52, -0.78, 21.05),
+        3: (0.55, -0.78, 19.85),
+    }
     for idx in (1, 2, 3):
+        fx, fy, fz = fan_pos[idx]
         xml_simvar.extend([
-            f'    <Sound WwiseData="true" WwiseEvent="COCKPIT_FAN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.40" LocalVarEX1="TU_switchers_ovhd_vent_{idx}">',
+            f'    <Sound WwiseData="true" WwiseEvent="COCKPIT_FAN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.40" PositionX="{fx:.2f}" PositionY="{fy:.2f}" PositionZ="{fz:.2f}" LocalVarEX1="TU_switchers_ovhd_vent_{idx}">',
             '      <Range LowerBound="0.5"/>',
             '      <WwiseRTPC LocalVarEX1="TU_EFB_CK_GAIN" RTPCName="TU154_CK_GAIN"/>',
             '    </Sound>',
@@ -869,6 +838,7 @@ def build_definitions(manifest: dict):
         f'    <MainPackage Name="{MAIN_PKG}"/>',
         "  </WwisePackages>",
         "  <AcousticParameters>",
+        '    <Parameter Name="ReverberationPreset" ShareSetInside="rev_inside_generic_airliner"/>',
         '    <Parameter Name="Insulation_ExitClosed" Value="-24"/>',
         '    <Parameter Name="Insulation_ExitOpen" Value="-8"/>',
         "  </AcousticParameters>",
@@ -889,6 +859,113 @@ def build_definitions(manifest: dict):
     ]
     banks = [(MAIN_PKG, specs_main)] + vo_banks
     return banks, "\n".join(lines), pkg_names
+def write_custom_attenuations_wwu(proj_dir: str, idgen: IdGen):
+    # Write Tu-154M 48 m cabin/cockpit & apron 3D spatial Attenuation ShareSets into Attenuations/Default Work Unit.wwu.
+    def curve_block(cname: str, key: str, flags: int, pts: list) -> str:
+        cid = guid_for(f"attcurve:{key}:{cname}")
+        pl = []
+        for i, (x, y) in enumerate(pts):
+            fl = 5 if i == 0 else (37 if i == len(pts) - 1 else 0)
+            seg = "\n\t\t\t\t\t\t\t\t\t\t\t\t<SegmentShape>Linear</SegmentShape>" if i < len(pts) - 1 else ""
+            pl.append(
+                f"\t\t\t\t\t\t\t\t\t\t\t<Point>\n"
+                f"\t\t\t\t\t\t\t\t\t\t\t\t<XPos>{x}</XPos>\n"
+                f"\t\t\t\t\t\t\t\t\t\t\t\t<YPos>{y}</YPos>\n"
+                f"\t\t\t\t\t\t\t\t\t\t\t\t<Flags>{fl}</Flags>{seg}\n"
+                f"\t\t\t\t\t\t\t\t\t\t\t</Point>"
+            )
+        return (
+            f'\t\t\t\t\t\t\t\t<CurveUsageInfo Platform="Linked" CurveToUse="Custom">\n'
+            f'\t\t\t\t\t\t\t\t\t<Curve Name="{cname}" ID="{cid}">\n'
+            f'\t\t\t\t\t\t\t\t\t\t<PropertyList>\n'
+            f'\t\t\t\t\t\t\t\t\t\t\t<Property Name="Flags" Type="int32" Value="{flags}"/>\n'
+            f'\t\t\t\t\t\t\t\t\t\t</PropertyList>\n'
+            f'\t\t\t\t\t\t\t\t\t\t<PointList>\n' + "\n".join(pl) + "\n\t\t\t\t\t\t\t\t\t\t</PointList>\n"
+            f'\t\t\t\t\t\t\t\t\t</Curve>\n'
+            f'\t\t\t\t\t\t\t\t</CurveUsageInfo>'
+        )
+    use_proj_tags = [
+        "ObstructionVolumeUsage", "ObstructionLPFUsage", "ObstructionHPFUsage",
+        "OcclusionVolumeUsage", "OcclusionLPFUsage", "OcclusionHPFUsage",
+        "DiffractionVolumeUsage", "DiffractionLPFUsage", "DiffractionHPFUsage",
+        "TransmissionVolumeUsage", "TransmissionLPFUsage", "TransmissionHPFUsage",
+    ]
+    use_proj_xml = "\n".join(
+        f'\t\t\t\t\t\t\t<{t}><CurveUsageInfo Platform="Linked" CurveToUse="UseProject"/></{t}>'
+        for t in use_proj_tags
+    )
+    defs = [
+        (
+            "inside_eng_cabin", 48, None,
+            [(0, 0.0), (5, -1.0), (14, -5.0), (24, -8.5), (35, -11.0), (48, -13.0)],
+            [(0, 0), (6, 0), (16, 12), (26, 22), (36, 28), (48, 32)],
+            [(0, 75), (4, 55), (15, 35), (36, 28), (48, 25)],
+        ),
+        (
+            "inside_apu_cabin", 48, None,
+            [(0, 0.0), (5, -1.0), (14, -8.0), (25, -15.0), (37, -21.0), (48, -24.0)],
+            [(0, 0), (8, 10), (22, 30), (37, 46), (48, 50)],
+            [(0, 70), (6, 45), (20, 25), (48, 20)],
+        ),
+        (
+            "inside_ckpt_local", 12, None,
+            [(0, 0.0), (2.2, 0.0), (4.2, -8.5), (8.0, -24.0), (12.0, -200.0)],
+            [(0, 0), (2.5, 0), (6.0, 30), (12.0, 55)],
+            [(0, 65), (1.5, 45), (4.0, 25), (12.0, 10)],
+        ),
+        (
+            "inside_fwd_zone", 45, None,
+            [(0, 0.0), (4.0, 0.0), (12.0, -5.0), (24.0, -9.5), (38.0, -14.0), (45.0, -16.0)],
+            [(0, 0), (6.0, 0), (20.0, 18), (38.0, 32), (45.0, 36)],
+            [(0, 60), (4.0, 45), (18.0, 25), (45.0, 20)],
+        ),
+        (
+            "outside_apu_250m", 250, (130, 250, -8.0, 30),
+            [(0, 0.0), (10, -1.5), (30, -8.0), (80, -18.0), (160, -32.0), (250, -200.0)],
+            [(0, 0), (15, 0), (60, 25), (150, 45), (250, 55)],
+            [(0, 55), (10, 25), (50, 10), (250, 0)],
+        ),
+    ]
+    att_nodes = []
+    for key, rmax, cone, vol_pts, lpf_pts, spr_pts in defs:
+        aname, aid, _ = ATTENS[key]
+        asid = idgen.short_id(f"atten:{aname}")
+        plist = [f'\t\t\t\t\t\t<Property Name="RadiusMax" Type="Real64" Value="{rmax}"/>']
+        if cone:
+            c_in, c_out, c_db, c_lpf = cone
+            plist.extend([
+                '\t\t\t\t\t\t<Property Name="ConeUse" Type="bool"><ValueList><Value>True</Value></ValueList></Property>',
+                f'\t\t\t\t\t\t<Property Name="ConeInnerAngle" Type="int32" Value="{c_in}"/>',
+                f'\t\t\t\t\t\t<Property Name="ConeOuterAngle" Type="int32" Value="{c_out}"/>',
+                f'\t\t\t\t\t\t<Property Name="ConeAttenuation" Type="Real64"><ValueList><Value>{c_db}</Value></ValueList></Property>',
+                f'\t\t\t\t\t\t<Property Name="ConeLowPassFilterValue" Type="int32"><ValueList><Value>{c_lpf}</Value></ValueList></Property>',
+            ])
+        att_nodes.append(
+            f'\t\t\t\t<Attenuation Name="{aname}" ID="{aid}" ShortID="{asid}">\n'
+            f'\t\t\t\t\t<PropertyList>\n' + "\n".join(plist) + "\n\t\t\t\t\t</PropertyList>\n"
+            f'\t\t\t\t\t<CurveUsageInfoList>\n'
+            f'\t\t\t\t\t\t<VolumeDryUsage>\n{curve_block("VolumeDry", key, 3, vol_pts)}\n\t\t\t\t\t\t</VolumeDryUsage>\n'
+            f'\t\t\t\t\t\t<VolumeWetGameUsage>\n{curve_block("VolumeWetGame", key, 3, vol_pts)}\n\t\t\t\t\t\t</VolumeWetGameUsage>\n'
+            f'\t\t\t\t\t\t<VolumeWetUserUsage><CurveUsageInfo Platform="Linked" CurveToUse="None"/></VolumeWetUserUsage>\n'
+            f'\t\t\t\t\t\t<LowPassFilterUsage>\n{curve_block("LowPassFilter", key, 65537, lpf_pts)}\n\t\t\t\t\t\t</LowPassFilterUsage>\n'
+            f'\t\t\t\t\t\t<HighPassFilterUsage><CurveUsageInfo Platform="Linked" CurveToUse="None"/></HighPassFilterUsage>\n'
+            f'\t\t\t\t\t\t<SpreadUsage>\n{curve_block("Spread", key, 1, spr_pts)}\n\t\t\t\t\t\t</SpreadUsage>\n'
+            f'\t\t\t\t\t\t<FocusUsage><CurveUsageInfo Platform="Linked" CurveToUse="None"/></FocusUsage>\n'
+            f'{use_proj_xml}\n'
+            f'\t\t\t\t\t</CurveUsageInfoList>\n'
+            f'\t\t\t\t</Attenuation>'
+        )
+    with open(os.path.join(proj_dir, "Attenuations", "Default Work Unit.wwu"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(
+            f'<?xml version="1.0" encoding="utf-8"?>\n'
+            f'<WwiseDocument Type="WorkUnit" ID="{CUST_ATTEN_WUID}" SchemaVersion="110">\n'
+            f'\t<Attenuations>\n'
+            f'\t\t<WorkUnit Name="Default Work Unit" ID="{CUST_ATTEN_WUID}" PersistMode="Standalone">\n'
+            f'\t\t\t<ChildrenList>\n' + "\n".join(att_nodes) + "\n\t\t\t</ChildrenList>\n"
+            f'\t\t</WorkUnit>\n'
+            f'\t</Attenuations>\n'
+            f'</WwiseDocument>\n'
+        )
 def stage_stripped_wwise_project(proj_dir: str, bank_name: str, specs: list, reserved: set, shared_idgen: IdGen = None):
     if os.path.isdir(proj_dir):
         shutil.rmtree(proj_dir)
@@ -941,6 +1018,8 @@ def stage_stripped_wwise_project(proj_dir: str, bank_name: str, specs: list, res
     for w in used_wavs:
         shutil.copy2(os.path.join(STAGE_SND, f"{w}.wav"), os.path.join(sfx_dst, f"{w}.wav"))
     idgen = shared_idgen if shared_idgen is not None else IdGen(reserved)
+    if any(sp.get("atten") and ATTENS[sp["atten"]][2] == CUST_ATTEN_WUID for sp in specs):
+        write_custom_attenuations_wwu(proj_dir, idgen)
     am_wuid = guid_for(f"am_wu:{bank_name}")
     ev_wuid = guid_for(f"ev_wu:{bank_name}")
     sb_wuid = guid_for(f"sb_wu:{bank_name}")

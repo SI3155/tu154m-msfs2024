@@ -105,7 +105,8 @@ async function encodeTextures(texOutDir, rawDir = STAGE, extraSpecs = []) {
     });
   }
   const items = [...itemMap.values()];
-  const nWorkers = Math.max(1, Math.min(os.cpus().length, items.length));
+  const maxWorkers = Math.max(1, Number(process.env.KTX_WORKERS) || os.cpus().length);
+  const nWorkers = Math.max(1, Math.min(maxWorkers, items.length));
   const buckets = Array.from({ length: nWorkers }, () => []);
   items.forEach((it, i) => buckets[i % nWorkers].push(it));
   const workerFile = path.join(__dirname, "tools", "ktx_worker.cjs");
@@ -1578,6 +1579,76 @@ function splitCompassBowl(gl, bin) {
   gl.buffers[0].byteLength = out.length;
   return { bin: out, windowTris: win.length / 3, caseTris: cas.length / 3, glassTris: keep.length / 3 };
 }
+function fixCompassClearances(gl, bin) {
+  const RING_RE = /^CK_C1R?_gauges_compas_pkp_helper_course_[LR]_b01(?:72|87)$/;
+  const CARD_RE = /^CK_C1R?_XP_cockpit2_gauges_indicators_compass_heading_.*_b0168$/;
+  const RING_DZ = -0.0005;
+  const CARD_SCALE = 0.955;
+  const targetMeshes = new Map();
+  let ringNodes = 0, cardNodes = 0;
+  for (const n of gl.nodes) {
+    if (!n || n.mesh === undefined || !n.name) continue;
+    if (RING_RE.test(n.name)) { targetMeshes.set(n.mesh, "ring"); ringNodes++; }
+    else if (CARD_RE.test(n.name)) { targetMeshes.set(n.mesh, "card"); cardNodes++; }
+  }
+  if (ringNodes !== 4 || cardNodes !== 2) {
+    throw new Error(`fixCompassClearances: expected 4 PNP ring nodes and 2 KI-13 card nodes, got ${ringNodes} / ${cardNodes}`);
+  }
+  const targetAcc = new Map();
+  for (const [mi, kind] of targetMeshes.entries()) {
+    for (const prim of gl.meshes[mi].primitives) {
+      const paIdx = prim.attributes && prim.attributes.POSITION;
+      if (paIdx === undefined) throw new Error(`fixCompassClearances: mesh ${mi} missing POSITION`);
+      const prev = targetAcc.get(paIdx);
+      if (prev && prev !== kind) throw new Error(`fixCompassClearances: accessor ${paIdx} shared across kinds`);
+      targetAcc.set(paIdx, kind);
+    }
+  }
+  for (let mi = 0; mi < gl.meshes.length; mi++) {
+    if (targetMeshes.has(mi)) continue;
+    for (const prim of gl.meshes[mi].primitives || []) {
+      const paIdx = prim.attributes && prim.attributes.POSITION;
+      if (targetAcc.has(paIdx)) {
+        throw new Error(`fixCompassClearances: POSITION accessor ${paIdx} shared with non-target mesh ${mi}`);
+      }
+    }
+  }
+  for (const [paIdx, kind] of targetAcc.entries()) {
+    const pa = gl.accessors[paIdx];
+    if (pa.componentType !== 5126 || pa.type !== "VEC3") {
+      throw new Error(`fixCompassClearances: accessor ${paIdx} is not FLOAT VEC3`);
+    }
+    const pbv = gl.bufferViews[pa.bufferView];
+    const ps = pbv.byteStride || 12;
+    const p0 = (pbv.byteOffset || 0) + (pa.byteOffset || 0);
+    const minV = [Infinity, Infinity, Infinity], maxV = [-Infinity, -Infinity, -Infinity];
+    for (let v = 0; v < pa.count; v++) {
+      const off = p0 + v * ps;
+      let x = bin.readFloatLE(off);
+      let y = bin.readFloatLE(off + 4);
+      let z = bin.readFloatLE(off + 8);
+      if (kind === "ring") {
+        z += RING_DZ;
+      } else {
+        x *= CARD_SCALE;
+        z *= CARD_SCALE;
+      }
+      bin.writeFloatLE(x, off);
+      bin.writeFloatLE(y, off + 4);
+      bin.writeFloatLE(z, off + 8);
+      const fx = bin.readFloatLE(off), fy = bin.readFloatLE(off + 4), fz = bin.readFloatLE(off + 8);
+      if (fx < minV[0]) minV[0] = fx;
+      if (fy < minV[1]) minV[1] = fy;
+      if (fz < minV[2]) minV[2] = fz;
+      if (fx > maxV[0]) maxV[0] = fx;
+      if (fy > maxV[1]) maxV[1] = fy;
+      if (fz > maxV[2]) maxV[2] = fz;
+    }
+    pa.min = minV;
+    pa.max = maxV;
+  }
+  return { ringNodes, cardNodes, accessors: targetAcc.size };
+}
 // UNS-1 screen and settings.
 function writeUnsPanel(panelDir) {
   fs.appendFileSync(path.join(panelDir, "panel.cfg"), [
@@ -1618,11 +1689,26 @@ function writeUnsPanel(panelDir) {
     "\t\t</FmsConfig>",
     "\t</Instrument>",
   ];
+  const gnsInst = (name) => [
+    "\t<Instrument>",
+    `\t\t<Name>${name}</Name>`,
+    "\t\t<ComIndex>3</ComIndex>",
+    "\t\t<NavIndex>3</NavIndex>",
+    "\t\t<FlightPlannerId>tu154_gns</FlightPlannerId>",
+    "\t\t<IsFMSPrimary>True</IsFMSPrimary>",
+    "\t\t<LNavIndex>2</LNavIndex>",
+    "\t\t<VNavIndex>2</VNavIndex>",
+    "\t\t<DisableAutopilot>True</DisableAutopilot>",
+    "\t\t<DisableAPNavArm>True</DisableAPNavArm>",
+    "\t</Instrument>",
+  ];
   fs.writeFileSync(path.join(panelDir, "panel.xml"), [
     '<?xml version="1.0" encoding="utf-8"?>',
     "<PlaneHTMLConfig>",
     ...inst("WTUns1"),
     ...inst("WTUns1_1"),
+    ...gnsInst("AS430"),
+    ...gnsInst("AS430_1"),
     "</PlaneHTMLConfig>",
     "",
   ].join("\n"));
@@ -1746,8 +1832,10 @@ function writeConfigs() {
     'behavior_parameter.0 = "COM_INDEX,3"',
     'behavior_parameter.1 = "NAV_INDEX,3"',
     'behavior_parameter.2 = "CIRCUIT_ID,1"',
-    'behavior_parameter.3 = "AVIONICS_CIRCUIT_ID,2"',
+    'behavior_parameter.3 = "AVIONICS_CIRCUIT_ID,31"',
     'vcockpit_parameter.0 = "VCockpit01_htmlgauge00_params,?NavIndex=3&ComIndex=3"',
+    "always_execute_associate_js = 1",
+    "always_execute_model_behavior = 1",
     "alias = GNS430",
     "",
     "[SIM_ATTACHMENT.1]",
@@ -1882,7 +1970,7 @@ function writeConfigs() {
     "[BRAKES]",
     "parking_brake = 1",
     "auto_brakes = 0",
-    "toe_brakes_scale = 0.80",
+    "toe_brakes_scale = 0.60",
     "differential_braking_scale = 0.50",
     "hydraulic_system_scalar = 1",
     "",
@@ -1894,9 +1982,9 @@ function writeConfigs() {
     "alternator.3 = Connections:bus.1 #iEng:2 #RatedVoltage:28 #Load:curve.2 #Name:Alt3",
     "curve.1 = 0:24, 0.1:25, 0.5:26, 0.9:27, 1:28",
     "curve.2 = 0.2:0, 0.35:150, 0.8:250",
-    "; sim GNS430: CIRCUIT_ID 1, switched by the unit's own logic from AVIONICS_CIRCUIT_ID 2 and its power knob;",
+    "; sim GNS430: CIRCUIT_ID 1, switched by the unit's own logic from AVIONICS_CIRCUIT_ID 31 and its power knob;",
     "; UNS-1: panel.xml CIRCUIT ON:11, its own circuit so the tablet's NVU / UNS-1 setting can switch it off alone.",
-    "; The bridge keeps circuit 2 in step with Felis' GPS power, 11 with that and the setting (bindings_phase1.lua)",
+    "; The bridge keeps circuit 2 in step with Felis' GPS power, 11 with UNS-1 enabled, and 31 with show_gns",,
     "circuit.1 = Type:CIRCUIT_GPS:1 #Connections:bus.1 #Power:5, 10, 20.0 #Name:GPS",
     "circuit.2 = Type:CIRCUIT_AVIONICS:1 #Connections:bus.1 #Power:5, 10, 20.0 #Name:avionics",
     "; sim receivers behind Felis' Kurs-MP, ARK-15, VHF and SO-72 (Felis gates its own power): always on, types and",
@@ -1933,6 +2021,7 @@ function writeConfigs() {
     "circuit.28 = Type:CIRCUIT_LIGHT_WING:1 #Connections:bus.1 #Power:5, 10, 20.0 #Name:LightWing",
     "circuit.29 = Type:CIRCUIT_LIGHT_LOGO:1 #Connections:bus.1 #Power:5, 10, 20.0 #Name:LightLogo",
     "circuit.30 = Type:CIRCUIT_LIGHT_CABIN:1 #Connections:bus.1 #Power:5, 10, 20.0 #Name:LightCabin",
+    "circuit.31 = Type:CIRCUIT_XML:2 #Connections:bus.1 #Power:5, 10, 20.0 #Name:GNS430",
     "",
     "[HYDRAULIC_SYSTEM]",
     "normal_pressure = 3000",
@@ -2198,7 +2287,7 @@ function writeLayoutAndManifest() {
     export_type: "Community",
     builder: "Microsoft Flight Simulator 2024",
     package_order_hint: "CUSTOM_SIMOBJECTS",
-    package_version: "1.0.1",
+    package_version: "1.0.2",
     minimum_game_version: "1.9.21",
     release_notes: { neutral: { LastUpdate: "", OlderHistory: "" } },
     total_package_size: String(totalBytes).padStart(20, "0"),
@@ -2237,14 +2326,15 @@ async function main() {
   const ckGl = patchInteriorGltf(path.join(STAGE, "TU154_INTERIOR.gltf"));
   const ckLit = litMaterials(ckGl, 1000);
   const ckBin0 = fs.readFileSync(path.join(STAGE, "TU154_INTERIOR.bin"));
-  const nvuRep = splitNvuBlock(ckGl, ckBin0);
-  const ki13 = splitCompassBowl(ckGl, nvuRep.bin);
+  const ki13 = splitCompassBowl(ckGl, ckBin0);
   const unsFrame = addUnsFrame(ckGl, ki13.bin);
   const trimmedHits = addTrimmedHitboxes(ckGl, unsFrame.bin);
   const attAnims = addAttachToggleAnims(ckGl, trimmedHits.bin);
   const efb3d = injectEfbIntoInteriorGltf(ckGl, attAnims.bin);
   const mcp3d = injectMcpIntoInteriorGltf(ckGl, efb3d.bin);
   const ckMesh = injectCockpitMesh(ckGl, mcp3d.bin);
+  const nvuRep = splitNvuBlock(ckGl, ckMesh.bin);
+  const compassClr = fixCompassClearances(ckGl, nvuRep.bin);
   const ckPbr = injectCockpitPbr(ckGl);
   const extEmis = zeroEmissive(ext.gl, ext.lit, injectGroundIntoExteriorXml(injectAuxIntoExteriorXml(injectGpuIntoExteriorXml(buildExteriorXml(extMeta, ext.smokeMade)))), "TU154_EXT_UNLIT");
   fs.writeFileSync(path.join(COMMON, "model", "TU154.xml"), extEmis.xml);
@@ -2256,7 +2346,7 @@ async function main() {
   const rpnOpt = optimizeInteriorRpn(doorbellRep.xml);
   const intXml0 = rpnOpt.xml, mirrored = ckXml.mirrored;
   fs.writeFileSync(path.join(COMMON, "model", "TU154_INTERIOR.gltf"), JSON.stringify(ckGl));
-  fs.writeFileSync(path.join(COMMON, "model", "TU154_INTERIOR.bin"), ckMesh.bin);
+  fs.writeFileSync(path.join(COMMON, "model", "TU154_INTERIOR.bin"), nvuRep.bin);
   console.log(`lit materials: exterior ${extEmis.lit} (factor 1), interior ${ckSplit.lit} (factor 1000 + ASOBO_material_emissive); ` +
     `unlit split nodes: ${ckSplit.unlitNodes} (${ckSplit.unlitMats} mats, ${ckSplit.clonedMeshes} cloned meshes); ` +
     `lang vis folded: ENG=${langFold.foldedEng}, RUS=${langFold.foldedRus}; doorbell rings: CB=${doorbellRep.cbRings}, IE=${doorbellRep.ieRings}; ` +
@@ -2323,6 +2413,7 @@ async function main() {
       pinch_spikes: trimmedHits.summary.pinchSpikes,
     },
     ki13_bowl: { window_tris: ki13.windowTris, case_tris: ki13.caseTris, glass_tris: ki13.glassTris },
+    compass_clearances: compassClr,
     ext_emissive_nodes: Object.keys(extMeta.emissive_nodes || {}).length,
     ck_split_emissive_mirrored: mirrored,
     layout_files: layRep.files,

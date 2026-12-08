@@ -12,18 +12,18 @@ const MATERIAL_SPECS = [
     normalScale: 0.38,
     detail: null,
   },
-  // Painted metal instrument & control panels: subtle ultra-fine aviation enamel micro-grain
+  // Painted metal instrument & control panels
   {
     names: ["TU_CK_COCKPIT_FRONT_PANEL", "TU_CK_COCKPIT_FRONT_PANEL_RUS"],
     stem: "TU154_CK_PBR_FRONT_PANEL",
     normalScale: 0.52,
-    detail: { kind: "enamel", uvScale: 10.0, normalScale: 0.12 },
+    detail: null,
   },
   {
     names: ["TU_CK_COCKPIT_CENTER_PANEL", "TU_CK_COCKPIT_CENTER_PANEL_RUS"],
     stem: "TU154_CK_PBR_CENTER_PANEL",
     normalScale: 0.52,
-    detail: { kind: "enamel", uvScale: 10.0, normalScale: 0.12 },
+    detail: null,
   },
   {
     names: ["TU_CK_COCKPIT_ENG_PANEL", "TU_CK_COCKPIT_ENG_PANEL_RUS"],
@@ -35,7 +35,7 @@ const MATERIAL_SPECS = [
     names: ["TU_CK_COCKPIT_SIDE_PANEL", "TU_CK_COCKPIT_SIDE_PANEL_RUS"],
     stem: "TU154_CK_PBR_SIDE_PANEL",
     normalScale: 0.48,
-    detail: { kind: "enamel", uvScale: 10.0, normalScale: 0.11 },
+    detail: null,
   },
   {
     names: ["TU_CK_AZS_PANEL"],
@@ -43,14 +43,13 @@ const MATERIAL_SPECS = [
     normalScale: 0.48,
     detail: { kind: "enamel", uvScale: 10.0, normalScale: 0.11 },
   },
-  // Cockpit ceiling & bulkhead liner: de-embossed albedo + fine realistic soft leatherette detail map
   {
     names: ["TU_CK_COCKPIT_2"],
     stem: "TU154_CK_PBR_COCKPIT_2",
     normalScale: 0.35,
-    detail: { kind: "vinyl", uvScale: 32.0, normalScale: 0.12 },
+    detail: null,
   },
-  // Mechanical details, lamps, frames, seats, floor: clean PBR without grain overlay
+  // Mechanical details, lamps, frames, seats, floor
   {
     names: ["TU_CK_COCKPIT_DETAILS"],
     stem: "TU154_CK_PBR_DETAILS",
@@ -73,7 +72,7 @@ const MATERIAL_SPECS = [
     names: ["TU_CK_COCKPIT_CHAIRS"],
     stem: "TU154_CK_PBR_CHAIRS",
     normalScale: 0.42,
-    detail: null,
+    detail: { kind: "vinyl", uvScale: 24.0, normalScale: 0.09 },
   },
   {
     names: ["TU_CK_FLOOR"],
@@ -156,7 +155,7 @@ function injectCockpitPbr(gl) {
       m.normalTexture = { index: texNorm, scale: spec.normalScale };
       m.occlusionTexture = { index: texComp, strength: 1.0 };
       applied++;
-      if (spec.detail) {
+      if (spec.detail && m.alphaMode !== "MASK" && m.alphaMode !== "BLEND") {
         const dt = detailTex[spec.detail.kind];
         m.extensions = Object.assign({}, m.extensions, {
           ASOBO_material_detail_map: {

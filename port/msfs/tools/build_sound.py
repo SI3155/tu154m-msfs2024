@@ -11,43 +11,39 @@ FELIS_CS = os.path.join(FELIS, "Custom Sounds")
 FELIS_ENG = os.path.join(FELIS_CS, "engines")
 FELIS_CNT = os.path.join(FELIS, "sounds", "contact")
 SYNTH_SND = os.path.join(ROOT, "port", "msfs", "assets", "sound_synth")  # our own synthesized loops (gen_engine_roar.py)
+CE_SND = os.path.join(ROOT, "port", "msfs", "assets", "sound_ce")  # GPL-3.0 TU-154M-CE / Tu-154 CE authentic recordings
 PORT_VOICES = os.path.join(ROOT, "port", "msfs", "assets", "voices")
 STAGE_SND = os.path.join(ROOT, "port", "msfs", "stage", "sound")
 CFG_XML = os.path.join(ROOT, "port", "msfs", "cfg", "sound.xml")
 VOICE_LUA = os.path.join(ROOT, "port", "systems", "runtime", "voice_manifest.lua")
-# Asset manifest: (output_basename_no_ext, source_rel_path_or_tuple, is_loop[, gain_db]) gain_db calibrates quiet/hot Felis WAVs into a unified MSFS 2024 mix before peak-limiting at -0.5 dBFS.
 ASSETS = [
-    ("tu154_eng_inn_mid", (FELIS_ENG, "inn_middle_left.wav"), True),
-    ("tu154_eng_out_idle", (FELIS_ENG, "out_idle_left.wav"), True),
-    ("tu154_eng_out_jet", (FELIS_ENG, "out_behind_left.wav"), True),
+    ("tu154_eng_inn_mid", (CE_SND, "mce_inn_middle_left.wav"), True, 15.0, False, 0.0, 700.0, 0.6),
     ("tu154_eng_inn_roar", (SYNTH_SND, "tu154_eng_inn_roar.wav"), True),
-    ("tu154_eng_out_roar", (SYNTH_SND, "tu154_eng_out_roar.wav"), True),
-    ("tu154_eng_inn_rasp", (SYNTH_SND, "tu154_eng_inn_rasp.wav"), True),
-    ("tu154_eng_out_rasp", (SYNTH_SND, "tu154_eng_out_rasp.wav"), True),
-    ("tu154_eng_out_fan", (SYNTH_SND, "tu154_eng_out_fan.wav"), True),
-    ("tu154_eng_inn_fan", (SYNTH_SND, "tu154_eng_inn_fan.wav"), True),
-    ("tu154_eng_out_buzz", (SYNTH_SND, "tu154_eng_out_buzz.wav"), True),
-    ("tu154_wind_inn", (SYNTH_SND, "tu154_wind_inn.wav"), True),
-    ("tu154_eng_inn_start", (FELIS_ENG, "inn_starter_left.wav"), True),
-    ("tu154_eng_out_start", (FELIS_ENG, "out_starter_left.wav"), True),
-    ("tu154_eng_inn_rev", (FELIS_ENG, "inn_reverse.wav"), True),
-    ("tu154_eng_out_rev", (FELIS_ENG, "out_reverse_left.wav"), True),
-    ("tu154_apu_inn", (FELIS_ENG, "inn_apu_left.wav"), True),
-    ("tu154_apu_out", (FELIS_ENG, "out_apu_left.wav"), True),
-    # Ground & contact
-    ("tu154_roll_inn", (FELIS_CS, "roll_inn.wav"), True),
-    ("tu154_roll_out", (FELIS_CNT, "roll_runway.wav"), True),
-    ("tu154_roll_gnd", (FELIS_CNT, "roll_ground.wav"), True),
+    ("tu154_eng_out_idle", (CE_SND, "mce_out_idle_left.wav"), True, 5.2),
+    ("tu154_eng_out_jet", (CE_SND, "mce_out_behind_left.wav"), True, 6.4),
+    ("tu154_eng_howl", (CE_SND, "ce_engine_howl.wav"), True, -2.0, True),
+    ("tu154_wind_inn", (CE_SND, "ce_ambient_wind_inn.wav"), True, 18.5),
+    ("tu154_eng_inn_start", (CE_SND, "mce_inn_starter_left.wav"), False, 10.5),
+    ("tu154_eng_out_start", (CE_SND, "mce_out_starter_left.wav"), False, 1.8),
+    ("tu154_eng_inn_rev", (CE_SND, "mce_inn_reverse.wav"), True, 0.0, True),
+    ("tu154_eng_out_rev", (CE_SND, "mce_inn_reverse.wav"), True, 0.0, True),
+    ("tu154_apu_inn", (CE_SND, "mce_inn_apu_left.wav"), True, 12.0, False, 0.0, 3500.0),
+    ("tu154_apu_out", (CE_SND, "mce_out_apu_left.wav"), True, 8.5),
+    # Ground & contact (GPL-3.0 CE long asphalt roll & crisp 44.1 kHz main/nose touchdown thumps)
+    ("tu154_roll_inn", (CE_SND, "ce_roll_inn.wav"), True, -3.0),
+    ("tu154_roll_out", (CE_SND, "ce_roll_asphalt.wav"), True, -3.0, True, 0.75),
+    ("tu154_roll_gnd", (CE_SND, "ce_roll_ground.wav"), True, -8.0, True),
+    ("tu154_td_main", (CE_SND, "ce_touch_main_asph.wav"), False, -2.5, True),
+    ("tu154_td_nose", (CE_SND, "ce_touch_nose_asph.wav"), False, -2.5, True),
     ("tu154_td_1", (FELIS_CNT, "boom1.wav"), False, 5.0),
     ("tu154_td_2", (FELIS_CNT, "boom2.wav"), False),
     ("tu154_td_3", (FELIS_CNT, "boom3.wav"), False),
     ("tu154_td_4", (FELIS_CNT, "boom4.wav"), False, -4.0),
     ("tu154_skid_dry", (FELIS_CNT, "skid_dry.wav"), False),
     ("tu154_scrape", (FELIS_CNT, "clunck.wav"), True),
-    # Cabin ambience & GPU
-    ("tu154_air_noise", (FELIS_CS, "air_noise.wav"), True),
-    ("tu154_inverters", (FELIS_CS, "inverters.wav"), True),
-    ("tu154_cockpit_fan", (FELIS_CS, "cockpit_fan.wav"), True, 16.0),
+    ("tu154_air_noise", (CE_SND, "mce_air_noise.wav"), True, 3.0),
+    ("tu154_inverters", (CE_SND, "ce_inverters.wav"), True, 5.8, True),
+    ("tu154_cockpit_fan", (CE_SND, "mce_cockpit_fan.wav"), True, -1.0),
     ("tu154_lights_noise", (FELIS_CS, "lights_noise.wav"), True),
     ("tu154_gpu_inn", (FELIS_CS, "gpu_run_inn.wav"), True),
     ("tu154_gpu_out", (FELIS_CS, "gpu_run_out.wav"), True),
@@ -105,7 +101,96 @@ def apply_gain_db(raw, sw, gain_db):
     scale = min(scale, max_safe)
     scaled = array.array("h", (max(-32767, min(32767, int(round(x * scale)))) for x in pcm))
     return scaled.tobytes()
-def normalize_wav(src_path, dst_path, is_loop, gain_db=0.0):
+def lowpass4(raw, nch, sr, fc, is_loop):
+    # 4th-order Butterworth low-pass (two biquads, Q 0.5412 / 1.3065).
+    pcm = array.array("h")
+    pcm.frombytes(raw)
+    n = len(pcm) // nch
+    coefs = []
+    for q in (0.5412, 1.3065):
+        w0 = 2 * math.pi * fc / sr
+        al = math.sin(w0) / (2 * q)
+        cw = math.cos(w0)
+        a0 = 1 + al
+        coefs.append(((1 - cw) / 2 / a0, (1 - cw) / a0, (1 - cw) / 2 / a0, -2 * cw / a0, (1 - al) / a0))
+    out = array.array("h", pcm)
+    prime = min(n, int(sr * 0.5)) if is_loop else 0
+    for ch in range(nch):
+        x = [float(pcm[i * nch + ch]) for i in range(n)]
+        for b0, b1, b2, a1, a2 in coefs:
+            x1 = x2 = y1 = y2 = 0.0
+            for v in x[n - prime:]:
+                y = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+                x2, x1, y2, y1 = x1, v, y1, y
+            y_out = [0.0] * n
+            for i in range(n):
+                v = x[i]
+                y = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+                x2, x1, y2, y1 = x1, v, y1, y
+                y_out[i] = y
+            x = y_out
+        for i in range(n):
+            out[i * nch + ch] = max(-32767, min(32767, int(round(x[i]))))
+    return out.tobytes()
+def _rev_frames(raw, nch):
+    pcm = array.array("h")
+    pcm.frombytes(raw)
+    n = len(pcm) // nch
+    out = array.array("h", pcm)
+    for i in range(n):
+        for ch in range(nch):
+            out[i * nch + ch] = pcm[(n - 1 - i) * nch + ch]
+    return out.tobytes()
+def lowpass4_zp(raw, nch, sr, fc, is_loop):
+    # lowpass4 run forward and backward: zero phase, so raw - result keeps nothing of the band in phase.
+    y = lowpass4(raw, nch, sr, fc, is_loop)
+    return _rev_frames(lowpass4(_rev_frames(y, nch), nch, sr, fc, is_loop), nch)
+def level_flatten(raw, nch, sr, win_s, is_loop, max_db=8.0, band_hz=300.0, sub_hz=25.0):
+    src = array.array("h")
+    src.frombytes(raw)
+    sub = array.array("h")
+    sub.frombytes(lowpass4_zp(raw, nch, sr, sub_hz, is_loop))
+    pcm = array.array("h")
+    pcm.frombytes(lowpass4_zp(raw, nch, sr, band_hz, is_loop))
+    for j in range(len(pcm)):
+        pcm[j] = max(-32767, min(32767, pcm[j] - sub[j]))
+    n = len(pcm) // nch
+    blk = max(1, int(sr * 0.05))
+    nb = max(1, n // blk)
+    pw = []
+    for b in range(nb):
+        a0 = b * blk * nch
+        a1 = (b + 1) * blk * nch if b < nb - 1 else n * nch
+        seg = pcm[a0:a1]
+        pw.append(sum(v * v for v in seg) / max(1, len(seg)))
+    half = max(1, int(round(win_s / 0.05 / 2)))
+    env = []
+    for b in range(nb):
+        acc = cnt = 0
+        for k in range(b - half, b + half + 1):
+            if is_loop:
+                acc += pw[k % nb]; cnt += 1
+            elif 0 <= k < nb:
+                acc += pw[k]; cnt += 1
+        env.append(acc / cnt)
+    mean = sum(pw) / nb
+    lim = 10.0 ** (max_db / 20.0)
+    g = [min(lim, max(1.0 / lim, math.sqrt(mean / e))) if e > 0 else 1.0 for e in env]
+    out = array.array("h", src)
+    for i in range(n):
+        pos = (i + 0.5) / blk - 0.5
+        b0 = int(math.floor(pos))
+        f = pos - b0
+        if is_loop:
+            gi = g[b0 % nb] * (1 - f) + g[(b0 + 1) % nb] * f
+        else:
+            gi = g[min(max(b0, 0), nb - 1)] * (1 - f) + g[min(max(b0 + 1, 0), nb - 1)] * f
+        for ch in range(nch):
+            j = i * nch + ch
+            out[j] = max(-32767, min(32767, int(round(src[j] - sub[j] + pcm[j] * (gi - 1.0)))))
+    return out.tobytes()
+def normalize_wav(src_path, dst_path, is_loop, gain_db=0.0, force_mono=False, trim_end_s=0.0, lowpass_hz=0.0,
+                  flatten_s=0.0):
     with wave.open(src_path, "rb") as r:
         nch = r.getnchannels()
         sw = r.getsampwidth()
@@ -119,7 +204,12 @@ def normalize_wav(src_path, dst_path, is_loop, gain_db=0.0):
         sw = 2
     elif sw != 2:
         raise ValueError(f"Unsupported sample width {sw} in {src_path}")
-    # Collapse Felis split-stereo (*_left.wav / *_right.wav where one channel is near-silent) to true mono
+    if trim_end_s > 0.0 and sr > 0:
+        trim_f = int(round(sr * trim_end_s))
+        if 0 < trim_f < nframes - int(sr * 0.5):
+            nframes -= trim_f
+            raw = raw[: nframes * nch * sw]
+    # Collapse Felis split-stereo (*_left.wav / *_right.wav where one channel is near-silent) or force_mono 3D sources
     if nch == 2:
         pcm = array.array("h")
         pcm.frombytes(raw)
@@ -133,6 +223,35 @@ def normalize_wav(src_path, dst_path, is_loop, gain_db=0.0):
         elif pk_l < pk_r * 0.05:
             raw = array.array("h", ch_r).tobytes()
             nch = 1
+        elif force_mono:
+            n_m = min(len(ch_l), len(ch_r))
+            raw = array.array("h", ((ch_l[i] + ch_r[i]) >> 1 for i in range(n_m))).tobytes()
+            nch = 1
+            nframes = n_m
+    if is_loop and sr > 0:
+        pcm = array.array("h")
+        pcm.frombytes(raw)
+        total_f = len(pcm) // nch
+        if total_f >= max(64, int(sr * 0.4)):
+            fade_n = min(int(round(sr * 0.08)), total_f // 8)
+            if fade_n >= 16:
+                tail_start = (total_f - fade_n) * nch
+                half_pi = math.pi * 0.5
+                for i in range(fade_n):
+                    th = (i / float(fade_n)) * half_pi
+                    c, s = math.cos(th), math.sin(th)
+                    bh = i * nch
+                    bt = tail_start + i * nch
+                    for ch in range(nch):
+                        v = pcm[bt + ch] * c + pcm[bh + ch] * s
+                        pcm[bh + ch] = max(-32767, min(32767, int(round(v))))
+                del pcm[tail_start:]
+                nframes = total_f - fade_n
+                raw = pcm.tobytes()
+    if lowpass_hz > 0.0 and sr > 0:
+        raw = lowpass4(raw, nch, sr, lowpass_hz, is_loop)
+    if flatten_s > 0.0 and sr > 0:
+        raw = level_flatten(raw, nch, sr, flatten_s, is_loop)
     raw = apply_gain_db(raw, sw, gain_db)
     dur_s = nframes / float(sr) if sr > 0 else 0.0
     pad_frames = 0
@@ -662,22 +781,26 @@ def main():
     os.makedirs(STAGE_SND, exist_ok=True)
     os.makedirs(os.path.dirname(CFG_XML), exist_ok=True)
     os.makedirs(os.path.dirname(VOICE_LUA), exist_ok=True)
-    import importlib.util as _ilu
-    _roar_spec = _ilu.spec_from_file_location("gen_engine_roar", os.path.join(os.path.dirname(__file__), "gen_engine_roar.py"))
-    _roar = _ilu.module_from_spec(_roar_spec)
-    _roar_spec.loader.exec_module(_roar)
-    _roar.main()
+    # Purge stale staged WAVs so retired synthetic files never linger
+    for fn in os.listdir(STAGE_SND):
+        if fn.lower().endswith(".wav"):
+            os.remove(os.path.join(STAGE_SND, fn))
     manifest = {}
     total_bytes = 0
     padded_count = 0
     for item in ASSETS:
         out_name, (src_dir, src_file), is_loop = item[:3]
         gain_db = item[3] if len(item) > 3 else 0.0
+        force_mono = item[4] if len(item) > 4 else False
+        trim_end_s = item[5] if len(item) > 5 else 0.0
+        lowpass_hz = item[6] if len(item) > 6 else 0.0
+        flatten_s = item[7] if len(item) > 7 else 0.0
         src_path = os.path.join(src_dir, src_file)
         if not os.path.isfile(src_path):
-            raise FileNotFoundError(f"Missing Felis sound asset: {src_path}")
+            raise FileNotFoundError(f"Missing sound asset: {src_path}")
         dst_path = os.path.join(STAGE_SND, f"{out_name}.wav")
-        info = normalize_wav(src_path, dst_path, is_loop, gain_db=gain_db)
+        info = normalize_wav(src_path, dst_path, is_loop, gain_db=gain_db, force_mono=force_mono, trim_end_s=trim_end_s,
+                             lowpass_hz=lowpass_hz, flatten_s=flatten_s)
         info["loop"] = is_loop
         manifest[out_name] = info
         total_bytes += info["bytes"]

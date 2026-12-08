@@ -7,7 +7,10 @@
   The systems logic (Lua), 3D models, textures, sounds, voices and documentation of this port are taken from it or
   derived from it. The files under `port/systems/fixes/` are modified copies of upstream Lua files.
 - **Tu-154B2 by Masterskaya and Felis**, continued as **Tu-154B2 Community Edition**
-  (https://github.com/Unicode4all/Tu-154B2-CE), GNU General Public License v3.0: EFB tablet model and textures.
+  (https://github.com/Unicode4all/Tu-154B2-CE), GNU General Public License v3.0: EFB tablet model and textures,
+  wind, rolling, touchdown, inverter and engine intake sounds.
+- **TU-154M-CE** by Lincoln Cruz (https://github.com/LincolnCFCruz/TU-154M-CE), GNU General Public License v3.0:
+  engine and APU recordings, air noise and cockpit fan sounds.
 
 ## Software and fonts
 

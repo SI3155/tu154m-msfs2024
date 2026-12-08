@@ -4,6 +4,7 @@
     <MainPackage Name="Tu154M_Main"/>
   </WwisePackages>
   <AcousticParameters>
+    <Parameter Name="ReverberationPreset" ShareSetInside="rev_inside_generic_airliner"/>
     <Parameter Name="Insulation_ExitClosed" Value="-24"/>
     <Parameter Name="Insulation_ExitOpen" Value="-8"/>
   </AcousticParameters>
@@ -32,7 +33,7 @@
       <Range LowerBound="0.01"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_SPEAKER" RTPCName="TU154_SPEAKER_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_INN_MID" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N2" Units="Percent" Index="1">
+    <Sound WwiseData="true" WwiseEvent="ENG_INN_MID" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N2" Units="Percent" Index="1">
       <Range LowerBound="2.0" UpperBound="115.0"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="1" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
@@ -40,71 +41,43 @@
       <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
       <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_IDLE" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="65" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N2" Units="Percent" Index="1">
+    <Sound WwiseData="true" WwiseEvent="ENG_INN_ROAR" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N1" Units="Percent" Index="1">
+      <Range LowerBound="8.0" UpperBound="120.0"/>
+      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="1" RTPCName="TU154_ENG_N1"/>
+      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
+      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
+      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
+      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
+    </Sound>
+    <Sound WwiseData="true" WwiseEvent="ENG_INN_HOWL" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N1" Units="Percent" Index="1">
+      <Range LowerBound="40.0" UpperBound="120.0"/>
+      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="1" RTPCName="TU154_ENG_N1"/>
+      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
+      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
+      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
+      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
+    </Sound>
+    <Sound WwiseData="true" WwiseEvent="ENG_OUT_IDLE" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="75" ConeHeading="0" CancelConeHeadingWhenInside="true" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N2" Units="Percent" Index="1">
       <Range LowerBound="2.0" UpperBound="115.0"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="1" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_JET" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N2" Units="Percent" Index="1">
-      <Range LowerBound="20.0" UpperBound="115.0"/>
+    <Sound WwiseData="true" WwiseEvent="ENG_OUT_JET" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="135" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N2" Units="Percent" Index="1">
+      <Range LowerBound="18.0" UpperBound="115.0"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="1" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_INN_ROAR" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N1" Units="Percent" Index="1">
-      <Range LowerBound="8.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="1" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
-      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
-      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_ROAR" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N1" Units="Percent" Index="1">
-      <Range LowerBound="8.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="1" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_INN_RASP" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N1" Units="Percent" Index="1">
-      <Range LowerBound="50.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="1" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
-      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
-      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_RASP" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N1" Units="Percent" Index="1">
-      <Range LowerBound="50.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="1" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_FAN" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="90" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N1" Units="Percent" Index="1">
-      <Range LowerBound="10.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="1" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_INN_FAN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N1" Units="Percent" Index="1">
-      <Range LowerBound="10.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="1" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
-      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
-      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_BUZZ" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="90" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N1" Units="Percent" Index="1">
-      <Range LowerBound="10.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="1" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_START_INN" ViewPoint="Inside" Continuous="false" FadeOutType="1" FadeOutTime="0.20" SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="1">
+    <Sound WwiseData="true" WwiseEvent="ENG_START_INN" ViewPoint="Inside" Continuous="false" FadeOutType="1" FadeOutTime="0.30" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="1">
       <Range LowerBound="0.5"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="1" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_START_OUT" ViewPoint="Outside" Continuous="false" FadeOutType="1" FadeOutTime="0.20" FullScaleDistance="65" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="1">
+    <Sound WwiseData="true" WwiseEvent="ENG_START_OUT" ViewPoint="Outside" Continuous="false" FadeOutType="1" FadeOutTime="0.30" FullScaleDistance="55" ConeHeading="0" CancelConeHeadingWhenInside="true" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="1">
       <Range LowerBound="0.5"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="1" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_INN_MID" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N2" Units="Percent" Index="2">
+    <Sound WwiseData="true" WwiseEvent="ENG_INN_MID" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" PositionX="0.00" PositionY="-1.16" PositionZ="-15.39" SimVar="TURB ENG N2" Units="Percent" Index="2">
       <Range LowerBound="2.0" UpperBound="115.0"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="2" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
@@ -112,71 +85,43 @@
       <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
       <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_IDLE" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="65" PositionX="0.00" PositionY="-1.16" PositionZ="-15.39" SimVar="TURB ENG N2" Units="Percent" Index="2">
+    <Sound WwiseData="true" WwiseEvent="ENG_INN_ROAR" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" PositionX="0.00" PositionY="-1.16" PositionZ="-15.39" SimVar="TURB ENG N1" Units="Percent" Index="2">
+      <Range LowerBound="8.0" UpperBound="120.0"/>
+      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="2" RTPCName="TU154_ENG_N1"/>
+      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
+      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
+      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
+      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
+    </Sound>
+    <Sound WwiseData="true" WwiseEvent="ENG_INN_HOWL" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" PositionX="0.00" PositionY="-1.16" PositionZ="-15.39" SimVar="TURB ENG N1" Units="Percent" Index="2">
+      <Range LowerBound="40.0" UpperBound="120.0"/>
+      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="2" RTPCName="TU154_ENG_N1"/>
+      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
+      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
+      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
+      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
+    </Sound>
+    <Sound WwiseData="true" WwiseEvent="ENG_OUT_IDLE" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="75" ConeHeading="0" CancelConeHeadingWhenInside="true" PositionX="0.00" PositionY="-1.16" PositionZ="-15.39" SimVar="TURB ENG N2" Units="Percent" Index="2">
       <Range LowerBound="2.0" UpperBound="115.0"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="2" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_JET" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="0.00" PositionY="-1.16" PositionZ="-15.39" SimVar="TURB ENG N2" Units="Percent" Index="2">
-      <Range LowerBound="20.0" UpperBound="115.0"/>
+    <Sound WwiseData="true" WwiseEvent="ENG_OUT_JET" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="135" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="0.00" PositionY="-1.16" PositionZ="-15.39" SimVar="TURB ENG N2" Units="Percent" Index="2">
+      <Range LowerBound="18.0" UpperBound="115.0"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="2" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_INN_ROAR" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N1" Units="Percent" Index="2">
-      <Range LowerBound="8.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="2" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
-      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
-      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_ROAR" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="0.00" PositionY="-1.16" PositionZ="-15.39" SimVar="TURB ENG N1" Units="Percent" Index="2">
-      <Range LowerBound="8.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="2" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_INN_RASP" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N1" Units="Percent" Index="2">
-      <Range LowerBound="50.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="2" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
-      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
-      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_RASP" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="0.00" PositionY="-1.16" PositionZ="-15.39" SimVar="TURB ENG N1" Units="Percent" Index="2">
-      <Range LowerBound="50.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="2" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_FAN" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="90" PositionX="0.00" PositionY="-1.16" PositionZ="-15.39" SimVar="TURB ENG N1" Units="Percent" Index="2">
-      <Range LowerBound="10.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="2" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_INN_FAN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N1" Units="Percent" Index="2">
-      <Range LowerBound="10.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="2" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
-      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
-      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_BUZZ" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="90" PositionX="0.00" PositionY="-1.16" PositionZ="-15.39" SimVar="TURB ENG N1" Units="Percent" Index="2">
-      <Range LowerBound="10.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="2" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_START_INN" ViewPoint="Inside" Continuous="false" FadeOutType="1" FadeOutTime="0.20" SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="2">
+    <Sound WwiseData="true" WwiseEvent="ENG_START_INN" ViewPoint="Inside" Continuous="false" FadeOutType="1" FadeOutTime="0.30" PositionX="0.00" PositionY="-1.16" PositionZ="-15.39" SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="2">
       <Range LowerBound="0.5"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="2" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_START_OUT" ViewPoint="Outside" Continuous="false" FadeOutType="1" FadeOutTime="0.20" FullScaleDistance="65" PositionX="0.00" PositionY="-1.16" PositionZ="-15.39" SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="2">
+    <Sound WwiseData="true" WwiseEvent="ENG_START_OUT" ViewPoint="Outside" Continuous="false" FadeOutType="1" FadeOutTime="0.30" FullScaleDistance="55" ConeHeading="0" CancelConeHeadingWhenInside="true" PositionX="0.00" PositionY="-1.16" PositionZ="-15.39" SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="2">
       <Range LowerBound="0.5"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="2" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_INN_MID" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N2" Units="Percent" Index="3">
+    <Sound WwiseData="true" WwiseEvent="ENG_INN_MID" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N2" Units="Percent" Index="3">
       <Range LowerBound="2.0" UpperBound="115.0"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="3" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
@@ -184,118 +129,100 @@
       <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
       <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_IDLE" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="65" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N2" Units="Percent" Index="3">
+    <Sound WwiseData="true" WwiseEvent="ENG_INN_ROAR" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N1" Units="Percent" Index="3">
+      <Range LowerBound="8.0" UpperBound="120.0"/>
+      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="3" RTPCName="TU154_ENG_N1"/>
+      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
+      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
+      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
+      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
+    </Sound>
+    <Sound WwiseData="true" WwiseEvent="ENG_INN_HOWL" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N1" Units="Percent" Index="3">
+      <Range LowerBound="40.0" UpperBound="120.0"/>
+      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="3" RTPCName="TU154_ENG_N1"/>
+      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
+      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
+      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
+      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
+    </Sound>
+    <Sound WwiseData="true" WwiseEvent="ENG_OUT_IDLE" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="75" ConeHeading="0" CancelConeHeadingWhenInside="true" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N2" Units="Percent" Index="3">
       <Range LowerBound="2.0" UpperBound="115.0"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="3" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_JET" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N2" Units="Percent" Index="3">
-      <Range LowerBound="20.0" UpperBound="115.0"/>
+    <Sound WwiseData="true" WwiseEvent="ENG_OUT_JET" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="135" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N2" Units="Percent" Index="3">
+      <Range LowerBound="18.0" UpperBound="115.0"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="3" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_INN_ROAR" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N1" Units="Percent" Index="3">
-      <Range LowerBound="8.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="3" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
-      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
-      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_ROAR" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N1" Units="Percent" Index="3">
-      <Range LowerBound="8.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="3" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_INN_RASP" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N1" Units="Percent" Index="3">
-      <Range LowerBound="50.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="3" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
-      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
-      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_RASP" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N1" Units="Percent" Index="3">
-      <Range LowerBound="50.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="3" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_FAN" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="90" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N1" Units="Percent" Index="3">
-      <Range LowerBound="10.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="3" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_INN_FAN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG N1" Units="Percent" Index="3">
-      <Range LowerBound="10.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="3" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-      <WwiseRTPC SimVar="AIRSPEED TRUE" Units="Knots" RTPCName="TU154_TAS"/>
-      <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND" Units="Feet" RTPCName="TU154_AGL"/>
-      <WwiseRTPC SimVar="PLANE ALTITUDE" Units="Feet" RTPCName="TU154_ALT"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_OUT_BUZZ" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="90" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG N1" Units="Percent" Index="3">
-      <Range LowerBound="10.0" UpperBound="120.0"/>
-      <WwiseRTPC SimVar="TURB ENG N1" Units="Percent" Index="3" RTPCName="TU154_ENG_N1"/>
-      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
-    </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_START_INN" ViewPoint="Inside" Continuous="false" FadeOutType="1" FadeOutTime="0.20" SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="3">
+    <Sound WwiseData="true" WwiseEvent="ENG_START_INN" ViewPoint="Inside" Continuous="false" FadeOutType="1" FadeOutTime="0.30" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="3">
       <Range LowerBound="0.5"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="3" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_START_OUT" ViewPoint="Outside" Continuous="false" FadeOutType="1" FadeOutTime="0.20" FullScaleDistance="65" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="3">
+    <Sound WwiseData="true" WwiseEvent="ENG_START_OUT" ViewPoint="Outside" Continuous="false" FadeOutType="1" FadeOutTime="0.30" FullScaleDistance="55" ConeHeading="0" CancelConeHeadingWhenInside="true" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="3">
       <Range LowerBound="0.5"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="3" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_REV_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="1">
-      <Requires SimVar="GENERAL ENG COMBUSTION" Units="Bool" Index="1"><Range LowerBound="0.5"/></Requires>
+    <Sound WwiseData="true" WwiseEvent="ENG_INN_WIN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.20" PositionX="-0.88" PositionY="-1.15" PositionZ="20.95" LocalVarEX1="TU_anim_cockpit_window_left">
+      <Range LowerBound="0.05"/>
+      <WwiseRTPC LocalVarEX1="TU_anim_cockpit_window_left" RTPCName="TU154_WIN_OPEN"/>
+      <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="1" RTPCName="TU154_ENG_N2"/>
+      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
+    </Sound>
+    <Sound WwiseData="true" WwiseEvent="ENG_INN_WIN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.20" PositionX="0.88" PositionY="-1.15" PositionZ="20.95" LocalVarEX1="TU_anim_cockpit_window_right">
+      <Range LowerBound="0.05"/>
+      <WwiseRTPC LocalVarEX1="TU_anim_cockpit_window_right" RTPCName="TU154_WIN_OPEN"/>
+      <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="3" RTPCName="TU154_ENG_N2"/>
+      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
+    </Sound>
+    <Sound WwiseData="true" WwiseEvent="ENG_REV_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="1">
       <Range LowerBound="10.0"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="1" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="1" RTPCName="TU154_ENG_REV"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_REV_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="90" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="1">
-      <Requires SimVar="GENERAL ENG COMBUSTION" Units="Bool" Index="1"><Range LowerBound="0.5"/></Requires>
+    <Sound WwiseData="true" WwiseEvent="ENG_REV_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="0" CancelConeHeadingWhenInside="true" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="1">
       <Range LowerBound="10.0"/>
+      <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="1" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="1" RTPCName="TU154_ENG_REV"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_REV_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="3">
-      <Requires SimVar="GENERAL ENG COMBUSTION" Units="Bool" Index="3"><Range LowerBound="0.5"/></Requires>
+    <Sound WwiseData="true" WwiseEvent="ENG_REV_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="3">
       <Range LowerBound="10.0"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="3" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="3" RTPCName="TU154_ENG_REV"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ENG_REV_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="90" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="3">
-      <Requires SimVar="GENERAL ENG COMBUSTION" Units="Bool" Index="3"><Range LowerBound="0.5"/></Requires>
+    <Sound WwiseData="true" WwiseEvent="ENG_REV_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="110" ConeHeading="0" CancelConeHeadingWhenInside="true" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="3">
       <Range LowerBound="10.0"/>
+      <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="3" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="3" RTPCName="TU154_ENG_REV"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="APU_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" LocalVarEX1="TU_eng_apu_n1">
+    <Sound WwiseData="true" WwiseEvent="APU_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" PositionX="0.00" PositionY="-1.20" PositionZ="-16.20" LocalVarEX1="TU_eng_apu_n1">
       <Range LowerBound="4.0" UpperBound="115.0"/>
       <WwiseRTPC LocalVarEX1="TU_eng_apu_n1" RTPCName="TU154_APU_N1"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="APU_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" FullScaleDistance="45" PositionX="0.00" PositionY="-1.20" PositionZ="-16.20" LocalVarEX1="TU_eng_apu_n1">
+    <Sound WwiseData="true" WwiseEvent="APU_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" FullScaleDistance="14" ConeHeading="180" CancelConeHeadingWhenInside="true" PositionX="0.00" PositionY="-1.20" PositionZ="-16.20" LocalVarEX1="TU_eng_apu_n1">
       <Range LowerBound="4.0" UpperBound="115.0"/>
       <WwiseRTPC LocalVarEX1="TU_eng_apu_n1" RTPCName="TU154_APU_N1"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="GPU_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" LocalVarEX1="TU_anim_gpu_work">
+    <Sound WwiseData="true" WwiseEvent="GPU_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" PositionX="0.83" PositionY="-2.40" PositionZ="18.36" LocalVarEX1="TU_anim_gpu_work">
       <Range LowerBound="0.95"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_CK_GAIN" RTPCName="TU154_CK_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="GPU_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" FullScaleDistance="30" LocalVarEX1="TU_anim_gpu_work">
+    <Sound WwiseData="true" WwiseEvent="GPU_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.30" FullScaleDistance="10" PositionX="0.83" PositionY="-3.70" PositionZ="18.36" LocalVarEX1="TU_anim_gpu_work">
       <Range LowerBound="0.95"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="INVERTERS" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.35" LocalVarEX1="TU_EFB_INVERTER">
+    <Sound WwiseData="true" WwiseEvent="INVERTERS" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.35" PositionX="0.00" PositionY="-2.20" PositionZ="18.20" LocalVarEX1="TU_EFB_INVERTER">
       <Range LowerBound="0.01"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_INVERTER" RTPCName="TU154_INVERTER_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="WIND_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.5" SimVar="AIRSPEED INDICATED" Units="knots">
+    <Sound WwiseData="true" WwiseEvent="WIND_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.5" PositionX="0.00" PositionY="-1.10" PositionZ="21.90" SimVar="AIRSPEED INDICATED" Units="knots">
       <Range LowerBound="15.0"/>
       <WwiseRTPC SimVar="AIRSPEED INDICATED" Units="knots" RTPCName="TU154_IAS"/>
       <WwiseRTPC SimVar="GEAR TOTAL PCT EXTENDED" Units="Percent" RTPCName="TU154_GEAR"/>
@@ -347,55 +274,55 @@
       <Range UpperBound="0.5"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_CK_GAIN" RTPCName="TU154_CK_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="GPU_START_INN" ViewPoint="Inside" Continuous="false" LocalVarEX1="TU_EFB_GPU_STI">
+    <Sound WwiseData="true" WwiseEvent="GPU_START_INN" ViewPoint="Inside" Continuous="false" PositionX="0.83" PositionY="-2.40" PositionZ="18.36" LocalVarEX1="TU_EFB_GPU_STI">
       <Range LowerBound="0.5" UpperBound="1.5"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_CK_GAIN" RTPCName="TU154_CK_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="GPU_START_INN" ViewPoint="Inside" Continuous="false" LocalVarEX1="TU_EFB_GPU_STI">
+    <Sound WwiseData="true" WwiseEvent="GPU_START_INN" ViewPoint="Inside" Continuous="false" PositionX="0.83" PositionY="-2.40" PositionZ="18.36" LocalVarEX1="TU_EFB_GPU_STI">
       <Range LowerBound="1.5" UpperBound="2.5"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_CK_GAIN" RTPCName="TU154_CK_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="GPU_START_OUT" ViewPoint="Outside" Continuous="false" FullScaleDistance="30" LocalVarEX1="TU_EFB_GPU_STO">
+    <Sound WwiseData="true" WwiseEvent="GPU_START_OUT" ViewPoint="Outside" Continuous="false" FullScaleDistance="10" PositionX="0.83" PositionY="-3.70" PositionZ="18.36" LocalVarEX1="TU_EFB_GPU_STO">
       <Range LowerBound="0.5" UpperBound="1.5"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="GPU_START_OUT" ViewPoint="Outside" Continuous="false" FullScaleDistance="30" LocalVarEX1="TU_EFB_GPU_STO">
+    <Sound WwiseData="true" WwiseEvent="GPU_START_OUT" ViewPoint="Outside" Continuous="false" FullScaleDistance="10" PositionX="0.83" PositionY="-3.70" PositionZ="18.36" LocalVarEX1="TU_EFB_GPU_STO">
       <Range LowerBound="1.5" UpperBound="2.5"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="GPU_STOP_INN" ViewPoint="Inside" Continuous="false" LocalVarEX1="TU_EFB_GPU_SPI">
+    <Sound WwiseData="true" WwiseEvent="GPU_STOP_INN" ViewPoint="Inside" Continuous="false" PositionX="0.83" PositionY="-2.40" PositionZ="18.36" LocalVarEX1="TU_EFB_GPU_SPI">
       <Range LowerBound="0.5" UpperBound="1.5"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_CK_GAIN" RTPCName="TU154_CK_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="GPU_STOP_INN" ViewPoint="Inside" Continuous="false" LocalVarEX1="TU_EFB_GPU_SPI">
+    <Sound WwiseData="true" WwiseEvent="GPU_STOP_INN" ViewPoint="Inside" Continuous="false" PositionX="0.83" PositionY="-2.40" PositionZ="18.36" LocalVarEX1="TU_EFB_GPU_SPI">
       <Range LowerBound="1.5" UpperBound="2.5"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_CK_GAIN" RTPCName="TU154_CK_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="GPU_STOP_OUT" ViewPoint="Outside" Continuous="false" FullScaleDistance="30" LocalVarEX1="TU_EFB_GPU_SPO">
+    <Sound WwiseData="true" WwiseEvent="GPU_STOP_OUT" ViewPoint="Outside" Continuous="false" FullScaleDistance="10" PositionX="0.83" PositionY="-3.70" PositionZ="18.36" LocalVarEX1="TU_EFB_GPU_SPO">
       <Range LowerBound="0.5" UpperBound="1.5"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="GPU_STOP_OUT" ViewPoint="Outside" Continuous="false" FullScaleDistance="30" LocalVarEX1="TU_EFB_GPU_SPO">
+    <Sound WwiseData="true" WwiseEvent="GPU_STOP_OUT" ViewPoint="Outside" Continuous="false" FullScaleDistance="10" PositionX="0.83" PositionY="-3.70" PositionZ="18.36" LocalVarEX1="TU_EFB_GPU_SPO">
       <Range LowerBound="1.5" UpperBound="2.5"/>
     </Sound>
     <Sound WwiseData="true" WwiseEvent="SIREN_LONG" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.08" LocalVarEX1="TU_EFB_SIREN">
       <Range LowerBound="0.01"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_SIREN" RTPCName="TU154_SIREN_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="LIGHTS_NOISE" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" LocalVarEX1="TU_EFB_LIGHTS_NOISE">
+    <Sound WwiseData="true" WwiseEvent="LIGHTS_NOISE" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" PositionX="0.00" PositionY="-2.60" PositionZ="18.00" LocalVarEX1="TU_EFB_LIGHTS_NOISE">
       <Range LowerBound="0.01"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_LIGHTS_NOISE" RTPCName="TU154_LIGHTS_NOISE_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="ACS_TICK" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.20" LocalVarEX1="TU_EFB_ACS_TICK">
+    <Sound WwiseData="true" WwiseEvent="ACS_TICK" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.20" PositionX="0.00" PositionY="-1.35" PositionZ="21.55" LocalVarEX1="TU_EFB_ACS_TICK">
       <Range LowerBound="0.02"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ACS_TICK" RTPCName="TU154_ACS_TICK_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="COCKPIT_FAN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.40" LocalVarEX1="TU_switchers_ovhd_vent_1">
+    <Sound WwiseData="true" WwiseEvent="COCKPIT_FAN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.40" PositionX="-0.52" PositionY="-0.78" PositionZ="21.05" LocalVarEX1="TU_switchers_ovhd_vent_1">
       <Range LowerBound="0.5"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_CK_GAIN" RTPCName="TU154_CK_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="COCKPIT_FAN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.40" LocalVarEX1="TU_switchers_ovhd_vent_2">
+    <Sound WwiseData="true" WwiseEvent="COCKPIT_FAN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.40" PositionX="0.52" PositionY="-0.78" PositionZ="21.05" LocalVarEX1="TU_switchers_ovhd_vent_2">
       <Range LowerBound="0.5"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_CK_GAIN" RTPCName="TU154_CK_GAIN"/>
     </Sound>
-    <Sound WwiseData="true" WwiseEvent="COCKPIT_FAN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.40" LocalVarEX1="TU_switchers_ovhd_vent_3">
+    <Sound WwiseData="true" WwiseEvent="COCKPIT_FAN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.40" PositionX="0.55" PositionY="-0.78" PositionZ="19.85" LocalVarEX1="TU_switchers_ovhd_vent_3">
       <Range LowerBound="0.5"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_CK_GAIN" RTPCName="TU154_CK_GAIN"/>
     </Sound>

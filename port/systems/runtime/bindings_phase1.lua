@@ -15,6 +15,9 @@ return function(R)
   }
   B.GPU_IP = 5
   B.TRIM_HOLD = 0.5
+  R.zin('WT_Garmin_External_GPS_Steer_Command_Is_Valid_2')
+  R.zin('WT_Garmin_External_GPS_Steer_Command_Dtk_2')
+  R.zin('WT_Garmin_External_GPS_Steer_Command_Xtk_2')
   local function clamp(x, a, b)
     if x < a then return a elseif x > b then return b end
     return x
@@ -258,7 +261,7 @@ return function(R)
     { 'sim/flightmodel/position/true_psi', 'A:PLANE HEADING DEGREES TRUE', 'degrees' },
     { 'sim/flightmodel/position/mag_psi', 'A:PLANE HEADING DEGREES MAGNETIC', 'degrees' },
     { 'sim/flightmodel/position/magpsi', 'A:PLANE HEADING DEGREES MAGNETIC', 'degrees' },
-    { 'sim/cockpit2/gauges/indicators/compass_heading_deg_mag', 'A:WISKEY COMPASS INDICATION DEGREES', 'degrees' },
+    -- KI-13 whiskey compass is circular-damped (~0.25 s) in B.pre(dt) across 360/0 wrap
     { 'sim/flightmodel/position/hpath', 'A:GPS GROUND TRUE TRACK', 'degrees' },
     { 'sim/flightmodel/position/magnetic_variation', 'A:MAGVAR', 'degrees' },
     { 'sim/flightmodel/position/P', 'A:ROTATION VELOCITY BODY Z', 'degrees per second', -1 },
@@ -348,10 +351,9 @@ return function(R)
   rd('sim/flightmodel2/gear/tire_vertical_deflection_mtr', 1, 'A:CONTACT POINT COMPRESSION', 'percent over 100', 1, 0.400)
   rd('sim/flightmodel2/gear/tire_vertical_deflection_mtr', 2, 'A:CONTACT POINT COMPRESSION', 'percent over 100', 2, 0.400)
   -- Payload
-  -- Felis' Load page planned load split over flight_model.cfg's stations 1-7: three cockpit seats, forward cabin (zones 1-2), aft cabin (zones 4-6), forward / aft hold.
-  B.NST = 7
-  -- share of a load with no Felis split (MSFS spawn defaults): forward / aft cabin
-  B.PL_DEFAULT = { 0, 0, 0, 0.42, 0.58, 0, 0 }
+  B.NST = 11
+  -- kg share of a load with no Felis split (MSFS spawn defaults, stations 4-11)
+  B.PL_DEFAULT = { 0, 0, 0, 1525, 825, 2025, 2175, 1875, 600, 741, 809 }
   R.PL_NST, R.PL_DEFAULT = B.NST, B.PL_DEFAULT
   function B.payloadSplit()
     local p = function(n) return max(0, get('sim/custom/payload/' .. n)) end
@@ -361,11 +363,14 @@ return function(R)
     s[1] = min(crew, 1) * 80
     s[2] = clamp(crew - 1, 0, 1) * 80
     s[3] = max(crew - 2, 0) * 80
-    local shared = (p('cabin_num') * 75 + p('kitchens') + p('various')) / 2
-    s[4] = (p('zone_1') + p('zone_2')) * 75 + shared
-    s[5] = (p('zone_4') + p('zone_5') + p('zone_6')) * 75 + shared
-    s[6] = p('cargo_1')
-    s[7] = p('cargo_2')
+    s[4] = p('cabin_num') * 75 + p('kitchens') + p('various')
+    s[5] = p('zone_1') * 75
+    s[6] = p('zone_2') * 75
+    s[7] = p('zone_4') * 75
+    s[8] = p('zone_5') * 75
+    s[9] = p('zone_6') * 75
+    s[10] = p('cargo_1')
+    s[11] = p('cargo_2')
     return s
   end
   B.PL_TOL = 2.0  -- kg: MSFS keeps station weights in pounds
@@ -419,8 +424,8 @@ return function(R)
   }
   -- Main gear contact points from flight_model.cfg (point.1 left, point.2 right; m, lat + = right)
   local TK = {
-    [1] = { cp = 1, lat = -5.7516, cpy = -5.8948, cpz = -2.1946, stroke = 0.3940, smoke = 'TU_TYRE_SMOKE_L' },
-    [2] = { cp = 2, lat =  5.7516, cpy = -5.8948, cpz = -2.1946, stroke = 0.3940, smoke = 'TU_TYRE_SMOKE_R' },
+    [1] = { cp = 1, lat = -5.7516, cpy = -5.8948, cpz = -1.9721, stroke = 0.3940, smoke = 'TU_TYRE_SMOKE_L' },
+    [2] = { cp = 2, lat =  5.7516, cpy = -5.8948, cpz = -1.9721, stroke = 0.3940, smoke = 'TU_TYRE_SMOKE_R' },
   }
   local TRK = { RET = 45, DAMP = -0.35, INERT = 360, VMAX = 180, REB = -0.8, PEN = 5 }
   local claw = { -11, -11 }
@@ -802,6 +807,16 @@ return function(R)
       end
     end
     rateLast = r
+    -- Circular low-pass filter (~0.25 s fluid damping) on KI-13 magnetic compass against frame jitter across 360/0
+    local wcRaw = (aget('A:WISKEY COMPASS INDICATION DEGREES', 'degrees') or 0) % 360
+    if B.ki13Hdg == nil or not (dt and dt > 0) then
+      B.ki13Hdg = wcRaw
+    else
+      local dH = ((wcRaw - B.ki13Hdg + 540) % 360) - 180
+      if abs(dH) > 45 then B.ki13Hdg = wcRaw
+      else B.ki13Hdg = (B.ki13Hdg + dH * min(1, dt / 0.25)) % 360 end
+    end
+    put('sim/cockpit2/gauges/indicators/compass_heading_deg_mag', 0, B.ki13Hdg)
     -- Own position in the shim's local frame.
     local elev = get('sim/flightmodel/position/elevation')
     put('sim/flightmodel/position/local_x', 0, 0)
@@ -888,8 +903,37 @@ return function(R)
     put('sim/cockpit2/clock_timer/zulu_time_minutes', 0, floor(z / 60) % 60)
     put('sim/cockpit2/clock_timer/zulu_time_seconds', 0, z % 60)
     put('harness/magvar', 0, get('sim/flightmodel/position/magnetic_variation'))
-    put('sim/cockpit/radios/gps_fromto', 0,
-      (aget('A:GPS IS ACTIVE WAY POINT', 'bool') > 0.5 and aget('A:CIRCUIT ON', 'bool', 2) > 0.5) and 1 or 0)
+    -- GPS to/from & active FMS mux (X-Plane: 0 none, 1 to, 2 from).
+    if R.zin('TU_nav_uns_enabled') >= 0.5 then
+      put('sim/cockpit/radios/gps_fromto', 0,
+        (aget('A:GPS IS ACTIVE WAY POINT', 'bool') > 0.5
+          and (aget('A:CIRCUIT ON', 'bool', 2) > 0.5 or aget('A:CIRCUIT ON', 'bool', 11) > 0.5)) and 1 or 0)
+    else
+      local gnsOn = get('sim/custom/anim/show_gns') >= 0.5
+        and aget('A:CIRCUIT ON', 'bool', 31) > 0.5
+        and aget('A:CIRCUIT ON', 'bool', 1) > 0.5
+      local gnsValid, dtkTrue, xtkNm = false, 0, 0
+      if gnsOn then
+        if R.zin('WT_Garmin_External_GPS_Steer_Command_Is_Valid_2') > 0.5 then
+          gnsValid = true
+          dtkTrue = R.zin('WT_Garmin_External_GPS_Steer_Command_Dtk_2')
+          xtkNm = R.zin('WT_Garmin_External_GPS_Steer_Command_Xtk_2')
+        elseif (R.lget('WT_Garmin_External_GPS_Steer_Command_Is_Valid:2') or 0) > 0.5 then
+          gnsValid = true
+          dtkTrue = R.lget('WT_Garmin_External_GPS_Steer_Command_Dtk:2') or 0
+          xtkNm = R.lget('WT_Garmin_External_GPS_Steer_Command_Xtk:2') or 0
+        end
+      end
+      if gnsValid then
+        local magvar = get('sim/flightmodel/position/magnetic_variation')
+        put('sim/cockpit/radios/gps_course_degtm', 0, (dtkTrue - magvar) % 360)
+        put('sim/cockpit/radios/gps_hdef_dot', 0, -xtkNm / 0.8)
+        put('sim/cockpit/radios/gps_fromto', 0, 1)
+      else
+        put('sim/cockpit/radios/gps_fromto', 0, 0)
+        put('sim/cockpit/radios/gps_hdef_dot', 0, 0)
+      end
+    end
     local gcab = aget('A:GLASSCOCKPIT AUTOMATIC BRIGHTNESS', 'percent over 100') or 1
     put('sim/graphics/scenery/percent_lights_on', 0, max(0.25, clamp((0.8 - gcab) / 0.6, 0, 1)))
     if cfg.payload ~= 'msfs' then B.payloadSync()
@@ -1323,6 +1367,12 @@ return function(R)
     local lim = rmax * dt
     return cur + clamp(want - cur, -lim, lim)
   end
+  -- Yoke follow: one speed over the whole travel. slew1's proportional part made the last 0.32 of a full pull crawl.
+  local function slewRate(cur, tgt, rmax, dt)
+    if not dt or dt <= 0 then return cur end
+    local lim = rmax * dt
+    return cur + clamp(tgt - cur, -lim, lim)
+  end
   local LP = 'sim/custom/lights/'
   local INT_KNOB_NAMES = {
     'mid_left_panel_int_set', 'left_panel_int_set', 'right_panel_int_set',
@@ -1577,17 +1627,15 @@ return function(R)
       local gainP = ms.gnd + (1 - ms.gnd) * airGainP
       local dampP = clamp(-0.022 * get('sim/flightmodel/position/Q'), -0.18, 0.18) * spdFade * (1 - ms.gnd)
       local elevCmd = clamp((trimP + pitchStick(ms.spIn) * gainP) * (25 / 32) * hyd + dampP * hyd, -1, 1)
-      local kP = max(3.6, 5.2 - iasKmh * 0.0018)
       local rateP = (onGnd and iasKt > 55) and 1.40 or 1.65
-      ms.p = slew1(ms.p, elevCmd, kP, rateP, dts)
+      ms.p = slewRate(ms.p, elevCmd, rateP, dts)
       local machGainR = clamp(1 - 0.625 * mach, 0.45, 1)
       local fltGainR = (0.90 - 0.18 * clamp((iasKt - 170) / 140, 0, 1)) * machGainR
       local chkFade = clamp((iasKt - 35) / 20, 0, 1)
       local gainR = (1 - chkFade) + chkFade * fltGainR
       local dampR = clamp(-0.010 * get('sim/flightmodel/position/P'), -0.22, 0.22) * spdFade
       local ailCmd = clamp((trimR + stickExpo(ms.srIn) * gainR) * hyd + dampR * hyd, -1, 1)
-      local kR = 2.4 + 1.0 * clamp((iasKt - 180) / 140, 0, 1)
-      ms.r = slew1(ms.r, ailCmd, kR, 2.2, dts)
+      ms.r = slewRate(ms.r, ailCmd, 2.2, dts)
       ms.active = true
       local elevTrimBase = clamp(trimP * (25 / 32) * hyd, -1, 1)
       local elevMan = ms.p
@@ -1608,8 +1656,9 @@ return function(R)
       local trim = clamp(get('sim/cockpit2/controls/elevator_trim'), -1, 1)
       local tv = floor(trim * 16383 + 0.5)
       -- AXIS_ELEVATOR_SET / AXIS_AILERONS_SET / SPOILERS_SET are masked in our own input group (input_events.csv), and the module's own sends of masked events are swallowed.
-      if not natP then setA('A:YOKE Y POSITION', 'position', elev); B.sentStick.pitch = elev end
-      if not natR then setA('A:YOKE X POSITION', 'position', ail); B.sentStick.roll = ail end
+      local sentOk = R.mode == 'normal'
+      if not natP then setA('A:YOKE Y POSITION', 'position', elev); if sentOk then B.sentStick.pitch = elev end end
+      if not natR then setA('A:YOKE X POSITION', 'position', ail); if sentOk then B.sentStick.roll = ail end end
       if R.mode == 'normal' and onGnd and toDiagN < 8 and (R.t - lastToDiag) >= 2.0 then
         local iasKt = aget('A:AIRSPEED INDICATED', 'knots')
         local yp = get('sim/cockpit2/controls/yoke_pitch_ratio')
@@ -1721,8 +1770,9 @@ return function(R)
       local chocks = get('sim/custom/anim/gear_blocks') > 0.5
       local bL = chocks and 1 or (floor(max(holdL, 0.40 * toeL + 0.60 * toeL * toeL) * 100 + 0.5) / 100)
       local bR = chocks and 1 or (floor(max(holdR, 0.40 * toeR + 0.60 * toeR * toeR) * 100 + 0.5) / 100)
-      if changed('brk_l', bL) then setA('A:BRAKE LEFT POSITION', 'position', bL) end
-      if changed('brk_r', bR) then setA('A:BRAKE RIGHT POSITION', 'position', bR) end
+      local cL, cR = changed('brk_l', bL), changed('brk_r', bR)
+      if cL or bL > 0 then setA('A:BRAKE LEFT POSITION', 'position', bL) end
+      if cR or bR > 0 then setA('A:BRAKE RIGHT POSITION', 'position', bR) end
     end
     -- Fuel tanks Gate on R.mode == 'normal' so suppressed prime/quiet writes do not stamp prevFuelKg before MSFS receives them.
     if cfg.fuel == 'native' then NF.post(dt) end
@@ -1812,10 +1862,20 @@ return function(R)
     if cfg.lights ~= 'msfs' then
       local potDue = R.mode == 'normal' and (R.t - (B.potNext or -1e9)) >= 0
       local potPct = {}
+      local LDG_DEPLOY_IDX = { [64] = 4, [65] = 3, [68] = 6, [69] = 5 }
       for k = 1, #LIGHT_POTS do
         local p = LIGHT_POTS[k]
         local raw = get(p[2], p[3])
-        local pct = floor(clamp(raw / p[4], 0, 1) * 100 + 0.5)
+        local norm = clamp(raw / p[4], 0, 1)
+        local pct = floor(norm * 100 + 0.5)
+        local depIdx = LDG_DEPLOY_IDX[p[1]]
+        if depIdx and pct > 0 then
+          local dep = clamp((get('sim/aircraft/parts/acf_gear_deploy', depIdx) - 0.5) / 0.5, 0, 1)
+          pct = max(1, floor(norm * dep * 100 + 0.5))
+        elseif (p[1] == 66 or p[1] == 67) and pct > 0 then
+          local dep = clamp((get('sim/flightmodel2/gear/deploy_ratio', 0) - 0.5) / 0.5, 0, 1)
+          pct = max(1, floor(norm * dep * 100 + 0.5))
+        end
         potPct[p[1]] = pct
         if changed(POT_KEYS[k], pct) or (potDue and abs((aget('A:LIGHT POTENTIOMETER', 'percent', p[1]) or -1) - pct) > 0.5) then
           key('LIGHT_POTENTIOMETER_SET', p[1], pct)
@@ -1904,6 +1964,9 @@ return function(R)
       local wantU = (want == 1 and R.zin('TU_nav_uns_enabled') >= 0.5) and 1 or 0
       local haveU = aget('A:CIRCUIT SWITCH ON', 'bool', 11) > 0.5 and 1 or 0
       if wantU ~= haveU then key('ELECTRICAL_CIRCUIT_TOGGLE', 11) end
+      local wantG = (want == 1 and get('sim/custom/anim/show_gns') >= 0.5) and 1 or 0
+      local haveG = aget('A:CIRCUIT SWITCH ON', 'bool', 31) > 0.5 and 1 or 0
+      if wantG ~= haveG then key('ELECTRICAL_CIRCUIT_TOGGLE', 31) end
     end
   end
   function B.resync(moved)

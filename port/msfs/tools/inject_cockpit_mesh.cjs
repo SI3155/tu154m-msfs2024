@@ -3,6 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const MESH_STAGE = path.resolve(__dirname, "..", "stage", "cockpit_mesh");
+const MESH_P2_STAGE = path.resolve(__dirname, "..", "stage", "cockpit_mesh_p2");
 const _f32Buf = new ArrayBuffer(4);
 const _f32View = new DataView(_f32Buf);
 function f16ToF32(h) {
@@ -389,70 +390,66 @@ function patchTksPanelAndSwitches(gl, bin0) {
   gl.buffers[0].byteLength = bin.length;
   return { bin, tksPanelVerts, tksSwitches };
 }
-function injectCockpitMesh(gl, ckBin) {
-  const metaPath = path.join(MESH_STAGE, "cockpit_mesh.json");
-  const binPath = path.join(MESH_STAGE, "cockpit_mesh.bin");
+function injectMeshStage(gl, bin0, stageDir, jsonName, binName) {
+  const metaPath = path.join(stageDir, jsonName);
+  const binPath = path.join(stageDir, binName);
   if (!fs.existsSync(metaPath) || !fs.existsSync(binPath)) {
-    const tksOnly = patchTksPanelAndSwitches(gl, Buffer.from(ckBin));
-    return {
-      bin: tksOnly.bin,
-      stats: {
-        upgradedNodes: 0,
-        origTris: 0,
-        newTris: 0,
-        addedBytes: tksOnly.bin.length - ckBin.length,
-        tksPanelVerts: tksOnly.tksPanelVerts,
-        tksSwitches: tksOnly.tksSwitches,
-      },
-    };
+    return { bin: bin0, upgraded: 0, origTris: 0, newTris: 0, primsWritten: 0 };
   }
   const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
   const meshBin = fs.readFileSync(binPath);
-  const padLen = (4 - (ckBin.length % 4)) % 4;
-  const baseOff = ckBin.length + padLen;
-  const newBin0 = Buffer.concat([ckBin, Buffer.alloc(padLen), meshBin]);
-  gl.buffers[0].byteLength = newBin0.length;
-  const entries = Object.entries(meta.meshes || {});
-  let upgraded = 0;
-  let origTris = 0;
-  let newTris = 0;
-  for (const [nodeName, m] of entries) {
-    const ni = gl.nodes.findIndex((n) => n.name === nodeName);
-    if (ni < 0 || gl.nodes[ni].mesh === undefined) {
-      throw new Error(`injectCockpitMesh: node ${nodeName} not found in TU154_INTERIOR.gltf`);
+  const padLen = (4 - (bin0.length % 4)) % 4;
+  const baseOff = bin0.length + padLen;
+  const newBin = Buffer.concat([bin0, Buffer.alloc(padLen), meshBin]);
+  gl.buffers[0].byteLength = newBin.length;
+  // Deduplicate BufferView/Accessor allocations when RUS twins share exact binary offsets with EN nodes
+  const bvCache = new Map();
+  const accCache = new Map();
+  const buildPrim = (p, oldPrim) => {
+    const key = `${p.vByteOffset}:${p.vByteLength}:${p.iByteOffset}:${p.iByteLength}`;
+    let aBase = accCache.get(key);
+    if (aBase === undefined) {
+      const vKey = `v:${p.vByteOffset}:${p.vByteLength}`;
+      let vBvIdx = bvCache.get(vKey);
+      if (vBvIdx === undefined) {
+        vBvIdx = gl.bufferViews.length;
+        gl.bufferViews.push({
+          buffer: 0,
+          byteOffset: baseOff + p.vByteOffset,
+          byteLength: p.vByteLength,
+          byteStride: 36,
+          target: 34962,
+          name: "BufferViewVertexND",
+        });
+        bvCache.set(vKey, vBvIdx);
+      }
+      const iKey = `i:${p.iByteOffset}:${p.iByteLength}`;
+      let iBvIdx = bvCache.get(iKey);
+      if (iBvIdx === undefined) {
+        iBvIdx = gl.bufferViews.length;
+        gl.bufferViews.push({
+          buffer: 0,
+          byteOffset: baseOff + p.iByteOffset,
+          byteLength: p.iByteLength,
+          target: 34963,
+          name: "BufferViewIndexU16",
+        });
+        bvCache.set(iKey, iBvIdx);
+      }
+      aBase = gl.accessors.length;
+      gl.accessors.push(
+        { bufferView: vBvIdx, byteOffset: 0, componentType: 5126, count: p.vertexCount, type: "VEC3", min: p.min, max: p.max },
+        { bufferView: vBvIdx, byteOffset: 12, componentType: 5120, count: p.vertexCount, type: "VEC4" },
+        { bufferView: vBvIdx, byteOffset: 16, componentType: 5120, count: p.vertexCount, type: "VEC4" },
+        { bufferView: vBvIdx, byteOffset: 20, componentType: 5122, count: p.vertexCount, type: "VEC2" },
+        { bufferView: vBvIdx, byteOffset: 24, componentType: 5122, count: p.vertexCount, type: "VEC2" },
+        { bufferView: vBvIdx, byteOffset: 28, componentType: 5123, count: p.vertexCount, type: "VEC4" },
+        { bufferView: iBvIdx, byteOffset: 0, componentType: 5123, count: p.indexCount, type: "SCALAR" }
+      );
+      accCache.set(key, aBase);
     }
-    const meshObj = gl.meshes[gl.nodes[ni].mesh];
-    const oldPrim = meshObj.primitives[0];
-    if (!oldPrim) throw new Error(`injectCockpitMesh: node ${nodeName} has no primitive[0]`);
-    const vBvIdx = gl.bufferViews.length;
-    gl.bufferViews.push({
-      buffer: 0,
-      byteOffset: baseOff + m.vByteOffset,
-      byteLength: m.vByteLength,
-      byteStride: 36,
-      target: 34962,
-      name: "BufferViewVertexND",
-    });
-    const iBvIdx = gl.bufferViews.length;
-    gl.bufferViews.push({
-      buffer: 0,
-      byteOffset: baseOff + m.iByteOffset,
-      byteLength: m.iByteLength,
-      target: 34963,
-      name: "BufferViewIndexU16",
-    });
-    const aBase = gl.accessors.length;
-    gl.accessors.push(
-      { bufferView: vBvIdx, byteOffset: 0, componentType: 5126, count: m.vertexCount, type: "VEC3", min: m.min, max: m.max },
-      { bufferView: vBvIdx, byteOffset: 12, componentType: 5120, count: m.vertexCount, type: "VEC4" },
-      { bufferView: vBvIdx, byteOffset: 16, componentType: 5120, count: m.vertexCount, type: "VEC4" },
-      { bufferView: vBvIdx, byteOffset: 20, componentType: 5122, count: m.vertexCount, type: "VEC2" },
-      { bufferView: vBvIdx, byteOffset: 24, componentType: 5122, count: m.vertexCount, type: "VEC2" },
-      { bufferView: vBvIdx, byteOffset: 28, componentType: 5123, count: m.vertexCount, type: "VEC4" },
-      { bufferView: iBvIdx, byteOffset: 0, componentType: 5123, count: m.indexCount, type: "SCALAR" }
-    );
     const oldExtras = (oldPrim.extras && oldPrim.extras.ASOBO_primitive) || {};
-    meshObj.primitives[0] = {
+    return {
       attributes: {
         POSITION: aBase,
         TANGENT: aBase + 1,
@@ -466,26 +463,50 @@ function injectCockpitMesh(gl, ckBin) {
       mode: 4,
       extras: {
         ASOBO_primitive: Object.assign({}, oldExtras, {
-          PrimitiveCount: m.primitiveCount,
-          VertexCount: m.vertexCount,
-          UVLength: m.uvLength,
-          UV2Length: m.uvLength,
+          PrimitiveCount: p.primitiveCount,
+          VertexCount: p.vertexCount,
+          UVLength: p.uvLength,
+          UV2Length: p.uvLength,
           VertexType: "VTX",
           VertexVersion: 2,
         }),
       },
     };
+  };
+  const entries = Object.entries(meta.meshes || {});
+  let upgraded = 0;
+  let origTris = 0;
+  let newTris = 0;
+  let primsWritten = 0;
+  for (const [nodeName, m] of entries) {
+    const ni = gl.nodes.findIndex((n) => n.name === nodeName);
+    if (ni < 0 || gl.nodes[ni].mesh === undefined) {
+      throw new Error(`injectCockpitMesh: node ${nodeName} not found in TU154_INTERIOR.gltf`);
+    }
+    const meshObj = gl.meshes[gl.nodes[ni].mesh];
+    const oldPrim = meshObj.primitives[0];
+    if (!oldPrim) throw new Error(`injectCockpitMesh: node ${nodeName} has no primitive[0]`);
+    const primList = Array.isArray(m.primitives) ? m.primitives : [m];
+    meshObj.primitives = primList.map((p) => buildPrim(p, oldPrim));
     upgraded++;
     origTris += m.origTris || 0;
-    newTris += m.primitiveCount || 0;
+    newTris += primList.reduce((s, p) => s + (p.primitiveCount || 0), 0);
+    primsWritten += primList.length;
   }
-  const tksPatched = patchTksPanelAndSwitches(gl, newBin0);
+  return { bin: newBin, upgraded, origTris, newTris, primsWritten };
+}
+function injectCockpitMesh(gl, ckBin) {
+  const s1 = injectMeshStage(gl, Buffer.from(ckBin), MESH_STAGE, "cockpit_mesh.json", "cockpit_mesh.bin");
+  const s2 = injectMeshStage(gl, s1.bin, MESH_P2_STAGE, "cockpit_mesh_p2.json", "cockpit_mesh_p2.bin");
+  const tksPatched = patchTksPanelAndSwitches(gl, s2.bin);
   return {
     bin: tksPatched.bin,
     stats: {
-      upgradedNodes: upgraded,
-      origTris,
-      newTris,
+      upgradedNodes: s1.upgraded + s2.upgraded,
+      p1Nodes: s1.upgraded,
+      p2Nodes: s2.upgraded,
+      origTris: s1.origTris + s2.origTris,
+      newTris: s1.newTris + s2.newTris,
       addedBytes: tksPatched.bin.length - ckBin.length,
       tksPanelVerts: tksPatched.tksPanelVerts,
       tksSwitches: tksPatched.tksSwitches,

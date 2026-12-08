@@ -5,6 +5,9 @@ Radius=-1
 Priority=0
 
 [Properties]
+Spot=1
+Tower=1
+Map=1
 
 [Emitter.0]
 Lifetime=1.0, 1.0
@@ -64,10 +67,12 @@ MinProjSize=0.4
 [LightAttributes.0]
 Type=spot
 Size=0.1
-Range=400
-Intensity=35000
-Softness=0.0
-SpotInner=20
-SpotOuter=40
+Range=600
+Intensity=75000
+Softness=0.30
+SpotInner=28
+SpotOuter=54
 Volumetric=1
-ChannelInterior=false
+ScatDir=0.05
+ChannelInterior=0
+ChannelExterior=1

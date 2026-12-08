@@ -330,7 +330,7 @@ function tu154LoadApp(efb, host) {
     q("ldSumTow").className = "v " + (towOver ? "warn" : "ok");
     q("ldSumStab").textContent = stabBand(zfwCg) + " / " + stabBand(toCg);
     var obPl = 0, obFl = 0;
-    for (var si = 1; si <= 7; si++) obPl += efb.getA("PAYLOAD STATION WEIGHT:" + si, "kilograms");
+    for (var si = 1; si <= 11; si++) obPl += efb.getA("PAYLOAD STATION WEIGHT:" + si, "kilograms");
     for (var fi = 1; fi <= 6; fi++) obFl += efb.getA("FUELSYSTEM TANK WEIGHT:" + fi, "kilograms");
     var slowAct = efb.getL("TU_slow_load_active") >= 0.5;
     var obEl = q("ldSumOnBoard");

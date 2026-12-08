@@ -102,6 +102,8 @@ def main():
         vert_parked = vert_unloaded + stat_comp
         g_lon, g_lat, g_vert = gears[f"parked_{nm}"]
         _u_lon, _u_lat, u_vert = gears[f"unloaded_{nm}"]
+        # mains: the contact point is the bogie pivot, 0.73 ft ahead of the tyre-bottom centre in gears.obj
+        g_lon += 0.73 if nm != "nose" else 0.0
         if abs(lon - g_lon) > 0.35 or abs(lat - g_lat) > 0.25 or abs(vert_parked - g_vert) > 0.15:
             errs.append(
                 f"point.{idx} ({nm}) parked=({lon:.2f},{lat:.2f},{vert_parked:.2f}) vs gears.obj=({g_lon:.2f},{g_lat:.2f},{g_vert:.2f})"
@@ -144,9 +146,14 @@ def main():
         if abs(cap - exp_cap) > 2.0:
             errs.append(f"{tkey} capacity {cap:.1f} gal != acf {exp_cap:.1f} gal")
         exp_lon = 70.0 - float(acf[f"acf/_tank_xyz/{acf_i},2"])
+        # tanks 1, 2, 3: lon from Felis' load sheet index; tank 4 (acf 9.01, sheet 9.02) stays on acf
+        sheet_idx = {1: -0.0011993, 3: -0.0000509, 4: -0.0000509, 5: 0.0014161, 6: 0.0014161}.get(i)
+        if sheet_idx is not None:
+            mac_ft = 5.28 / 0.3048
+            exp_lon = (70.0 - float(acf["acf/_cgZ"])) + 0.25 * mac_ft - 0.40 * mac_ft - sheet_idx * 37895.0 * mac_ft / 100.0
         exp_lat = float(acf[f"acf/_tank_xyz/{acf_i},0"])
         exp_vert = float(acf[f"acf/_tank_xyz/{acf_i},1"]) - 6.7
-        if abs(pos[0] - exp_lon) > 0.15 or abs(pos[1] - exp_lat) > 0.15 or abs(pos[2] - exp_vert) > 0.15:
+        if abs(pos[0] - exp_lon) > 0.05 and sheet_idx is not None or abs(pos[0] - exp_lon) > 0.15 or abs(pos[1] - exp_lat) > 0.15 or abs(pos[2] - exp_vert) > 0.15:
             errs.append(f"{tkey} pos {pos} != acf ({exp_lon:.2f},{exp_lat:.2f},{exp_vert:.2f})")
         tanks_info.append((kv["Name"], cap * LB_PER_GAL, pos[0]))
     total_fuel_lb = total_gal * LB_PER_GAL
@@ -156,20 +163,29 @@ def main():
     cg_empty = float(wb["empty_weight_CG_position"].split(",")[0])
     cg_fwd_lim = float(wb["CG_forward_limit"])
     cg_aft_lim = float(wb["CG_aft_limit"])
-    # Approximate MSFS aerodynamic MAC from [AIRPLANE_GEOMETRY]
-    geo = fm["AIRPLANE_GEOMETRY"]
-    span = float(geo["wing_span"])
-    area = float(geo["wing_area"])
-    croot = float(geo["wing_root_chord"])
-    sweep = math.radians(float(geo["wing_sweep"]))
-    apex_lon = float(geo["wing_pos_apex_lon"])
-    ctip = max(1.0, 2.0 * area / span - croot)
-    lam = ctip / croot
-    mac = (2.0 / 3.0) * croot * (1.0 + lam + lam * lam) / (1.0 + lam)
-    y_mac = (span / 6.0) * (1.0 + 2.0 * lam) / (1.0 + lam)
-    lemac_lon = apex_lon - y_mac * math.tan(sweep)
+    mac = 5.28 / 0.3048
+    lemac_lon = (70.0 - float(acf["acf/_cgZ"])) + 0.25 * mac
     def pct_mac(cg_lon):
         return (lemac_lon - cg_lon) / mac
+    # empty CG = Felis load sheet: initial index 72.03 at the empty mass
+    def felis_cg(w_kg, index):
+        z = (w_kg - 54000.0) / 20000.0
+        lo, hi = 60.0 - 34.3, 60.0 - 24.8
+        b = ((60.0 - index) * lo) / (z * hi - z * lo + lo)
+        return 40.0 - b * (40.0 - 22.0) / lo
+    # station arms = Felis load sheet item indices: its chart is 37895 x MAC / 100 kg ft per index unit about the 40 % MAC point (calc_CG), so arm = x40 - index_per_kg x that
+    k_idx = 37895.0 * mac / 100.0
+    x40 = lemac_lon - 0.40 * mac
+    galley = (525 * (x40 + 0.413 / 75 * k_idx) + 500 * (x40 + 0.0059 * k_idx) + 500 * (x40 + 0.0053 * k_idx)) / 1525
+    sheet = {3: galley, 4: x40 + 0.63 / 75 * k_idx, 5: x40 + 0.49 / 75 * k_idx, 6: x40 + 0.17 / 75 * k_idx,
+             7: x40 - 0.04 / 75 * k_idx, 8: x40 - 0.18 / 75 * k_idx, 9: x40 + 0.0050667 * k_idx, 10: x40 - 0.0014933 * k_idx}
+    for i, want in sheet.items():
+        got = float(wb[f"station_load.{i}"].split(",")[1])
+        if abs(got - want) > 0.05:
+            errs.append(f"station_load.{i} lon {got:.2f} != Felis load sheet {want:.2f} ft")
+    exp_empty_pct = felis_cg(empty_lb * 0.45359237, 72.03)
+    if abs(pct_mac(cg_empty) * 100 - exp_empty_pct) > 0.5:
+        errs.append(f"empty CG {pct_mac(cg_empty)*100:.1f}% MAC != Felis load sheet {exp_empty_pct:.1f}%")
     stations = []
     for i in range(int(wb["max_number_of_stations"])):
         parts = [x.strip() for x in wb[f"station_load.{i}"].split(",")]
@@ -185,13 +201,32 @@ def main():
             m += fw * fuel_frac * flon
         return w, m / w, pct_mac(m / w)
     cg_cases = {}
-    for label, pf, ff in [("empty", 0.0, 0.0), ("zfw", 1.0, 0.0), ("typical", 0.85, 0.50), ("heavy", 0.60, 1.00)]:
+    for label, pf, ff in [("empty", 0.0, 0.0), ("zfw", 1.0, 0.0), ("typical", 0.85, 0.50), ("heavy", 1.00, 0.86)]:
         w, cglon, pm = calc_cg(pf, ff)
         cg_cases[label] = {"weight_lb": round(w, 0), "cg_lon_ft": round(cglon, 2), "pct_mac": round(pm * 100, 1)}
         # the empty aircraft is not flown: only the ground tip-over limit applies (RLE 2.5.3, 52.5 % MAC)
         aft = 0.525 if label == "empty" else cg_aft_lim
         if not (cg_fwd_lim <= pm <= aft):
             errs.append(f"CG case '{label}': {pm*100:.1f}% MAC outside [{cg_fwd_lim*100:.0f}%, {aft*100:.1f}%]")
+    # ground: CG ahead of the main gear with margin, nose wheel load share, incl. aft-only loadings
+    main_lon, nose_lon = pts["main_L"][0], pts["nose"][0]
+    st_aft = [(sw, slon) for sw, slon in stations if slon < main_lon + 15.0]
+    tk_aft = [(fw, flon) for _nm, fw, flon in tanks_info if flon < 0]
+    gnd = {}
+    for label, items in [
+        ("empty", []),
+        ("aft tanks", tk_aft),
+        ("aft tanks + aft stations", tk_aft + st_aft),
+        ("full", [(sw, slon) for sw, slon in stations] + [(fw, flon) for _n, fw, flon in tanks_info]),
+    ]:
+        w = empty_lb + sum(x for x, _ in items)
+        cg = (empty_lb * cg_empty + sum(x * p for x, p in items)) / w
+        nose = (cg - main_lon) / (nose_lon - main_lon)
+        gnd[label] = {"cg_lon_ft": round(cg, 2), "nose_load_pct": round(nose * 100, 1)}
+        if cg - main_lon < 0.5:
+            errs.append(f"ground '{label}': CG {cg:.2f} ft is < 0.5 ft ahead of the mains {main_lon:.2f} (tip-over)")
+        if label == "full" and not 0.05 <= nose <= 0.15:
+            errs.append(f"ground 'full': nose wheel load {nose*100:.1f}% outside 5..15 %")
     ge = eng["GENERALENGINEDATA"]
     te = eng["TURBINEENGINEDATA"]
     je = eng["JET_ENGINE"]
@@ -237,6 +272,7 @@ def main():
         "mac_ft": round(mac, 2),
         "lemac_lon_ft": round(lemac_lon, 2),
         "cg_cases": cg_cases,
+        "ground": gnd,
         "gear_parked_ft": {k: [round(x, 2) for x in v] for k, v in pts.items()},
         "fuel_tanks": len(tanks_info),
         "engines": 3,

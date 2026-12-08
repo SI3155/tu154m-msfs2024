@@ -5,6 +5,9 @@ Radius=-1
 Priority=0
 
 [Properties]
+Spot=1
+Tower=1
+Map=1
 
 [Emitter.0]
 Lifetime=1.0, 1.0
@@ -66,8 +69,10 @@ Type=spot
 Size=0.1
 Range=37
 Intensity=1000
-Softness=0.0
+Softness=0.15
 SpotInner=60
 SpotOuter=120
 Volumetric=0
-ChannelInterior=false
+ScatDir=0.00
+ChannelInterior=0
+ChannelExterior=1

@@ -31,10 +31,10 @@ def col255(c, floor=20):
     return tuple(max(floor, int(round(v * 255))) for v in c)
 # MSFS effect per light kind: (type id, type name, particle size, range m, intensity cd, inner/outer deg, volumetric, flash rate /s or 0, flash on s).
 KINDS = {
-    "LANDING_WING": (5, "Landing", 0.4, 999, 150000, 10, 20, 1, 0, 0),
-    "LANDING_FRONT": (5, "Landing", 0.4, 800, 150000, 10, 20, 1, 0, 0),
-    "TAXI": (6, "Taxi", 0.3, 400, 35000, 20, 40, 1, 0, 0),
-    "FLIGHT": (7, "Recognition", 0.3, 100, 20000, 10, 20, 1, 0, 0),
+    "LANDING_WING": (5, "Landing", 0.4, 1000, 200000, 16, 34, 1, 0, 0),
+    "LANDING_FRONT": (5, "Landing", 0.4, 1000, 200000, 16, 34, 1, 0, 0),
+    "TAXI": (6, "Taxi", 0.3, 600, 75000, 28, 54, 1, 0, 0),
+    "FLIGHT": (7, "Recognition", 0.3, 150, 30000, 14, 28, 1, 0, 0),
     "LOGO": (9, "Logo", 0.2, 20, 4500, 28, 56, 1, 0, 0),
     "WING": (8, "Wing", 0.2, 25, 2000, 45, 90, 0, 0, 0),
     "CARGO": (10, "Cabin", 0.1, 2, 1600, 50, 99, 0, 0, 0),
@@ -141,6 +141,9 @@ Version=2.0
 Radius=-1
 Priority=0
 [Properties]
+Spot=1
+Tower=1
+Map=1
 [Emitter.0]
 Lifetime={elife}, {elife}
 Delay=0.0, 0.0
@@ -198,17 +201,21 @@ Type=spot
 Size={size}
 Range={range}
 Intensity={intensity}
-Softness=0.0
+Softness={softness}
 SpotInner={inner}
 SpotOuter={outer}
 Volumetric={vol}
-ChannelInterior=false
+ScatDir={scat}
+ChannelInterior=0
+ChannelExterior=1
 """
 def write_fx(kind, col):
     t, tn, scale, rng, inten, inner, outer, vol, rate, on = KINDS[kind]
+    soft = 0.30 if kind == "TAXI" else (0.25 if "LANDING" in kind else 0.15)
+    scat = 0.05 if vol else 0.0
     txt = FX.format(elife="0.0" if rate else "1.0", rate=f"{rate:.3f}" if rate else "1.0", plife=f"{on}" if rate else "0.0",
                     scale=scale, col=", ".join(str(c) for c in col), minproj=0.7 if rate else 0.4, size=0.08 if rate else 0.1,
-                    range=rng, intensity=inten, inner=inner, outer=outer, vol=vol)
+                    range=rng, intensity=inten, softness=f"{soft:.2f}", inner=inner, outer=outer, vol=vol, scat=f"{scat:.2f}")
     os.makedirs(os.path.join(OUT, "effects"), exist_ok=True)
     open(os.path.join(OUT, "effects", f"TU154_LIGHT_{kind}.fx"), "w", newline="\r\n").write(txt)
 def lens_check(rows):
@@ -228,8 +235,10 @@ def lens_check(rows):
         if r["kind"].startswith("BEACON"): key = "sim/custom/lights/beacon_light_" + ("B" if "BOTTOM" in r["kind"] else "T")
         pts = np.vstack(cent[key]) if key in cent else None
         if r["kind"] == "TAXI" and pts is not None:
-            # acf _lite/8-9 sit on part 85, which X-Plane carries with the nose strut: at its acf place the point is 1.6 m under the lens (below the tyres).
-            r["b"] = pts.mean(0); r["note"] += "; position = Felis lens centre (acf part 85 point is below the tyres)"
+            # Place emitter 4.3 cm ahead of the front glass lens face (-y_min in Blender) rather than buried at pts.mean(0)
+            c_mean = pts.mean(0)
+            r["b"] = np.array([c_mean[0], pts[:, 1].min() - 0.043, c_mean[2]])
+            r["note"] += "; position = 4.3 cm ahead of Felis taxi lens face"
         r["lens_m"] = round(float(np.min(np.linalg.norm(pts - r["b"], axis=1))), 3) if pts is not None and len(pts) else None
 def empties(rows):
     old = bpy.data.collections.get("TU_LIGHTS")
