@@ -470,28 +470,36 @@ function writeLodFriend(dir) {
   fs.writeFileSync(path.join(dir, `${LOD_FRIEND}.gltf`), JSON.stringify(gltf));
   fs.writeFileSync(path.join(dir, `${LOD_FRIEND}.bin`), bin);
 }
-function buildInteriorXml(ckMeta, nvuRep) {
+function buildInteriorXml(ckMeta, nvuRep, hitboxRedirects = []) {
   let xml = fs.readFileSync(path.join(CK_OUT, "tu154_interior.xml"), "utf8");
   // Clean comment header of internal notes
   xml = xml.replace(/<!--[\s\S]*?-->/, "<!-- Tupolev Tu-154M interior cockpit model behavior -->");
   // Remove leaked KLN90 toggle MouseRect on TCAS/ATC-2000 control unit screen mesh CKD_PN_19889
   xml = xml.replace(/\s*<Component ID="CKI_CKD_PN_19889" Node="CKD_PN_19889">[\s\S]*?<\/Component>/g, "");
-  {
-    const pairs = [
-      ["CK_C1_controlls_spoilers_lever_b0037", "CKH_spoilers_lever_handle_EN", "TU_lang_hide_eng_objects"],
-      ["CK_C1R_controlls_spoilers_lever_b0037", "CKH_spoilers_lever_handle_RU", "TU_lang_hide_rus_objects"],
-    ];
-    const visLines = ['\t\t<Component ID="TU154_SPOILER_HIT_VIS">'];
-    for (const [srcNode, hitNode, langVar] of pairs) {
+  if (hitboxRedirects.length > 0) {
+    const visLines = ['\t\t<Component ID="TU154_TRIM_HIT_VIS">'];
+    for (const [srcNode, hitNode, langVar] of hitboxRedirects) {
       const from = `<Component ID="CKI_${srcNode}" Node="${srcNode}">`;
       const to = `<Component ID="CKI_${srcNode}" Node="${hitNode}">`;
-      if (!xml.includes(from)) throw new Error(`buildInteriorXml: missing spoiler MouseRect ${from}`);
+      if (!xml.includes(from)) throw new Error(`buildInteriorXml: missing MouseRect ${from}`);
       xml = xml.replace(from, to);
-      visLines.push(`\t\t\t<Component ID="CKV_${hitNode}" Node="${hitNode}"><Visibility><Parameter><Code>(L:1:${langVar}, number) !</Code></Parameter></Visibility></Component>`);
+      // Without HighlightNodeId the sim highlights the component's Node, which is now the invisible box: point it back.
+      const cStart = xml.indexOf(to), cEnd = xml.indexOf("</Component>", cStart);
+      const body = xml.slice(cStart, cEnd);
+      if (!body.includes("<HighlightNodeId>")) {
+        const fixed = body.replace(/([ \t]*)<CallbackCode>/g, `$1<HighlightNodeId>${srcNode}</HighlightNodeId>\n$1<CallbackCode>`);
+        if (fixed === body) throw new Error(`buildInteriorXml: no CallbackCode to anchor HighlightNodeId in CKI_${srcNode}`);
+        xml = xml.slice(0, cStart) + fixed + xml.slice(cEnd);
+      }
+      if (langVar) {
+        visLines.push(`\t\t\t<Component ID="CKV_${hitNode}" Node="${hitNode}"><Visibility><Parameter><Code>(L:1:${langVar}, number) !</Code></Parameter></Visibility></Component>`);
+      }
     }
     visLines.push("\t\t</Component>");
-    const hEnd = xml.lastIndexOf("</Behaviors>");
-    xml = xml.slice(0, hEnd) + visLines.join("\n") + "\n\t" + xml.slice(hEnd);
+    if (visLines.length > 2) {
+      const hEnd = xml.lastIndexOf("</Behaviors>");
+      xml = xml.slice(0, hEnd) + visLines.join("\n") + "\n\t" + xml.slice(hEnd);
+    }
   }
   xml = screenEmissive(xml);
   // Runtime console retrofit switch: Classic NVU B-52 block <-> WT UNS-1 FMS (L:1:TU_nav_uns_enabled), and GNS 430 <-> KLN-90B attachment switch (L:1:TU_anim_show_gns).
@@ -1212,36 +1220,29 @@ function addUnsFrame(gl, bin) {
   gl.buffers[0].byteLength = out.length;
   return { bin: out, verts: nV, tris: I.length / 3 };
 }
-function addSpoilerHandleHitbox(gl, bin) {
-  const mat = gl.materials.findIndex(m => m.name === "TU154_CK_HIT");
-  if (mat < 0) throw new Error("addSpoilerHandleHitbox: TU154_CK_HIT material not found");
-  const targets = [
-    ["CK_C1_controlls_spoilers_lever_b0037", "CKH_spoilers_lever_handle_EN"],
-    ["CK_C1R_controlls_spoilers_lever_b0037", "CKH_spoilers_lever_handle_RU"],
-  ];
-  const refNode = gl.nodes.find(n => n.name === targets[0][0]);
-  if (!refNode || refNode.mesh === undefined) throw new Error(`addSpoilerHandleHitbox: missing ${targets[0][0]}`);
-  const prim0 = gl.meshes[refNode.mesh].primitives[0];
-  const pa = gl.accessors[prim0.attributes.POSITION];
-  const pbv = gl.bufferViews[pa.bufferView];
-  const stride = pbv.byteStride || 12;
-  const pOff = (pbv.byteOffset || 0) + (pa.byteOffset || 0);
-  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
-  let handleVerts = 0;
-  for (let i = 0; i < pa.count; i++) {
-    const x = bin.readFloatLE(pOff + i * stride);
-    const y = bin.readFloatLE(pOff + i * stride + 4);
-    const z = bin.readFloatLE(pOff + i * stride + 8);
-    if (y < 0.15) continue;  // skip lower stalk base verts (local Y <= -0.0009 m)
-    handleVerts++;
-    if (x < mn[0]) mn[0] = x; if (x > mx[0]) mx[0] = x;
-    if (y < mn[1]) mn[1] = y; if (y > mx[1]) mx[1] = y;
-    if (z < mn[2]) mn[2] = z; if (z > mx[2]) mx[2] = z;
+// Read all local-space vertex positions across every primitive of a glTF node's mesh.
+function readNodePositions(gl, bin, node) {
+  if (!node || node.mesh === undefined) return [];
+  const pts = [];
+  for (const prim of gl.meshes[node.mesh].primitives) {
+    const pa = gl.accessors[prim.attributes.POSITION];
+    const pbv = gl.bufferViews[pa.bufferView];
+    const stride = pbv.byteStride || 12;
+    const pOff = (pbv.byteOffset || 0) + (pa.byteOffset || 0);
+    for (let i = 0; i < pa.count; i++) {
+      pts.push([
+        bin.readFloatLE(pOff + i * stride),
+        bin.readFloatLE(pOff + i * stride + 4),
+        bin.readFloatLE(pOff + i * stride + 8),
+      ]);
+    }
   }
-  if (handleVerts < 50) throw new Error(`addSpoilerHandleHitbox: expected >=50 handle verts, got ${handleVerts}`);
-  const PAD = 0.003;  // 3 mm grip padding on all sides (keeps >110 mm vertical clearance above ABSU RESET)
-  const [x0, y0, z0] = mn.map(v => v - PAD);
-  const [x1, y1, z1] = mx.map(v => v + PAD);
+  return pts;
+}
+// Append an invisible TU154_CK_HIT box mesh primitive covering [mn-pad, mx+pad] and attach child nodes to each parent.
+function appendHitboxNodes(gl, bin, matIdx, mn, mx, pad, targets, xform = null) {
+  const [x0, y0, z0] = mn.map(v => v - pad);
+  const [x1, y1, z1] = mx.map(v => v + pad);
   const faces = [
     { n: [1, 0, 0], q: [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]] },
     { n: [-1, 0, 0], q: [[x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [x0, y0, z0]] },
@@ -1309,20 +1310,215 @@ function addSpoilerHandleHitbox(gl, bin) {
   const prim = {
     attributes: attrs,
     indices: aIdx,
-    material: mat,
+    material: matIdx,
     mode: 4,
     extras: { ASOBO_primitive: { PrimitiveCount: I.length / 3, UV2Length: 0, UVLength: 0, VertexCount: nV, VertexType: "VTX", VertexVersion: 2 } },
   };
   for (const [parentName, hitName] of targets) {
     const pNode = gl.nodes.find(n => n.name === parentName);
-    if (!pNode) throw new Error(`addSpoilerHandleHitbox: missing parent ${parentName}`);
+    if (!pNode) throw new Error(`appendHitboxNodes: missing parent ${parentName}`);
     const meshIdx = gl.meshes.push({ name: hitName, primitives: [JSON.parse(JSON.stringify(prim))] }) - 1;
-    const nodeIdx = gl.nodes.push({ name: hitName, mesh: meshIdx, extensions: { ASOBO_unique_id: { id: hitName } } }) - 1;
+    const nodeObj = { name: hitName, mesh: meshIdx, extensions: { ASOBO_unique_id: { id: hitName } } };
+    if (xform && xform.translation) nodeObj.translation = xform.translation;
+    if (xform && xform.rotation) nodeObj.rotation = xform.rotation;
+    const nodeIdx = gl.nodes.push(nodeObj) - 1;
     pNode.children = pNode.children || [];
     pNode.children.push(nodeIdx);
   }
   gl.buffers[0].byteLength = out.length;
-  return { bin: out, handleVerts, localMin: [x0, y0, z0].map(v => +v.toFixed(5)), localMax: [x1, y1, z1].map(v => +v.toFixed(5)) };
+  return { bin: out, localMin: [x0, y0, z0].map(v => +v.toFixed(5)), localMax: [x1, y1, z1].map(v => +v.toFixed(5)) };
+}
+// Isolate oversized MouseRects to tight child hitboxes (inherits parent animations, keeps HighlightNodeId on the visible mesh)
+function addTrimmedHitboxes(gl, bin) {
+  const mat = gl.materials.findIndex(m => m.name === "TU154_CK_HIT");
+  if (mat < 0) throw new Error("addTrimmedHitboxes: TU154_CK_HIT material not found");
+  const nodeByName = new Map(gl.nodes.map(n => [n.name, n]));
+  let curBin = bin;
+  const redirects = [];
+  const handled = new Set();
+  const summary = { explicit: {}, pinchSpikes: 0 };
+  const enRuPair = (base, hitBase) => [
+    [`CK_C1_${base}`, `CKH_${hitBase}_EN`, "TU_lang_hide_eng_objects"],
+    [`CK_C1R_${base}`, `CKH_${hitBase}_RU`, "TU_lang_hide_rus_objects"],
+  ];
+  const explicitSpecs = [
+    { label: "spoiler", targets: enRuPair("controlls_spoilers_lever_b0037", "spoilers_lever_handle"), pred: v => v[1] >= 0.15, minVerts: 50, pad: 0.003 },
+    { label: "emerg_gear", targets: enRuPair("controll_emerg_gear_ext_b0051", "emerg_gear_handle"), pred: v => v[1] >= -1.97, minVerts: 50, pad: 0.003 },
+    { label: "throttle_1", targets: enRuPair("controlls_throttle_1_b0038", "throttle_1_handle"), pred: v => v[1] >= 0.05, minVerts: 150, pad: 0.002 },
+    { label: "throttle_3", targets: enRuPair("controlls_throttle_3_b0041", "throttle_3_handle"), pred: v => v[1] >= 0.05, minVerts: 150, pad: 0.002 },
+    { label: "throttle_1_eng", targets: enRuPair("controlls_throttle_1_ENG_b0046", "throttle_1_eng_handle"), pred: v => v[1] >= 0.05, minVerts: 45, pad: 0.002 },
+    { label: "throttle_3_eng", targets: enRuPair("controlls_throttle_3_ENG_b0048", "throttle_3_eng_handle"), pred: v => v[1] >= 0.05, minVerts: 45, pad: 0.002 },
+    { label: "parking_brake", targets: enRuPair("controll_parking_brake_b0050", "parking_brake_handle"), pred: v => v[2] <= 21.70, minVerts: 45, pad: 0.003 },
+    { label: "armrest_L", targets: [["CKD_PN_14473", "CKH_armrest_L", null]], pred: v => v[2] <= -0.05, minVerts: 50, pad: 0.002 },
+    { label: "armrest_R", targets: [["CKD_PN_14464", "CKH_armrest_R", null]], pred: v => v[2] <= -0.05, minVerts: 50, pad: 0.002 },
+  ];
+  for (const sp of explicitSpecs) {
+    const pts = readNodePositions(gl, curBin, nodeByName.get(sp.targets[0][0]));
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    let kept = 0;
+    for (const v of pts) {
+      if (!sp.pred(v)) continue;
+      kept++;
+      for (let a = 0; a < 3; a++) { if (v[a] < mn[a]) mn[a] = v[a]; if (v[a] > mx[a]) mx[a] = v[a]; }
+    }
+    if (kept < sp.minVerts) throw new Error(`addTrimmedHitboxes(${sp.label}): expected >=${sp.minVerts} verts, got ${kept}`);
+    const res = appendHitboxNodes(gl, curBin, mat, mn, mx, sp.pad, sp.targets);
+    curBin = res.bin;
+    summary.explicit[sp.label] = { verts: kept, localMin: res.localMin, localMax: res.localMax };
+    for (const t of sp.targets) { redirects.push(t); handled.add(t[0]); }
+  }
+  // Oriented tight OBBs for thin diagonal 4-vertex window bars (CKD_PN_19347/19355) whose unrotated AABB balloons ~100x into a 20-liter cube protruding over the side panel lighting controls.
+  const mat3ToQuat = (u, v, w) => {
+    const m00 = u[0], m01 = v[0], m02 = w[0];
+    const m10 = u[1], m11 = v[1], m12 = w[1];
+    const m20 = u[2], m21 = v[2], m22 = w[2];
+    const tr = m00 + m11 + m22;
+    let x, y, z, s, qw;
+    if (tr > 0) {
+      s = Math.sqrt(tr + 1.0) * 2; qw = 0.25 * s; x = (m21 - m12) / s; y = (m02 - m20) / s; z = (m10 - m01) / s;
+    } else if (m00 > m11 && m00 > m22) {
+      s = Math.sqrt(1.0 + m00 - m11 - m22) * 2; qw = (m21 - m12) / s; x = 0.25 * s; y = (m01 + m10) / s; z = (m02 + m20) / s;
+    } else if (m11 > m22) {
+      s = Math.sqrt(1.0 + m11 - m00 - m22) * 2; qw = (m02 - m20) / s; x = (m01 + m10) / s; y = 0.25 * s; z = (m12 + m21) / s;
+    } else {
+      s = Math.sqrt(1.0 + m22 - m00 - m11) * 2; qw = (m10 - m01) / s; x = (m02 + m20) / s; y = (m12 + m21) / s; z = 0.25 * s;
+    }
+    const l = Math.hypot(x, y, z, qw) || 1;
+    return [x / l, y / l, z / l, qw / l];
+  };
+  const norm3 = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  for (const [srcNode, hitNode, label] of [["CKD_PN_19347", "CKH_window_L", "window_L"], ["CKD_PN_19355", "CKH_window_R", "window_R"]]) {
+    const pts = readNodePositions(gl, curBin, nodeByName.get(srcNode));
+    if (pts.length !== 4) throw new Error(`addTrimmedHitboxes(${label}): expected 4 verts, got ${pts.length}`);
+    const c = [0, 1, 2].map(a => (pts[0][a] + pts[1][a] + pts[2][a] + pts[3][a]) * 0.25);
+    const others = [1, 2, 3].map(k => ({
+      v: [pts[k][0] - pts[0][0], pts[k][1] - pts[0][1], pts[k][2] - pts[0][2]],
+      d: Math.hypot(pts[k][0] - pts[0][0], pts[k][1] - pts[0][1], pts[k][2] - pts[0][2]),
+    })).sort((a, b) => a.d - b.d);
+    // The bar is a trapezoid, so a diagonal can be shorter than the long edge: try both long candidates as the bar axis and keep the tighter box.
+    let best = null;
+    for (const cand of [others[1], others[2]]) {
+      const u = norm3(cand.v);
+      const w = norm3(cross3(u, others[0].v));
+      const v = cross3(w, u);
+      const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+      for (const p of pts) {
+        const r = [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
+        const q = [dot3(r, u), dot3(r, v), dot3(r, w)];
+        for (let a = 0; a < 3; a++) { if (q[a] < mn[a]) mn[a] = q[a]; if (q[a] > mx[a]) mx[a] = q[a]; }
+      }
+      const area = (mx[0] - mn[0]) * (mx[1] - mn[1]);
+      if (!best || area < best.area) best = { u, v, w, mn, mx, area };
+    }
+    const { u, v, w, mn, mx } = best;
+    mn[2] = Math.min(mn[2], -0.006); mx[2] = Math.max(mx[2], 0.006);
+    const res = appendHitboxNodes(gl, curBin, mat, mn, mx, 0.003, [[srcNode, hitNode]], { translation: c, rotation: mat3ToQuat(u, v, w) });
+    curBin = res.bin;
+    summary.explicit[label] = { verts: 4, localMin: res.localMin, localMax: res.localMax };
+    redirects.push([srcNode, hitNode, null]);
+    handled.add(srcNode);
+  }
+  {
+    const targets = enRuPair("switchers_eng_starter_cap_b0673", "starter_cap");
+    const pts = readNodePositions(gl, curBin, nodeByName.get(targets[0][0]));
+    if (pts.length < 300) throw new Error(`addTrimmedHitboxes(starter_cap): expected >=300 verts, got ${pts.length}`);
+    const proj = (p, a) => [p[0] * Math.cos(a) + p[2] * Math.sin(a), p[1], -p[0] * Math.sin(a) + p[2] * Math.cos(a)];
+    let ang = 0, bestArea = Infinity;
+    for (let deg = 0; deg < 180; deg += 0.25) {
+      const a = deg * Math.PI / 180;
+      let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+      for (const p of pts) { const q = proj(p, a); u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[0]); v0 = Math.min(v0, q[2]); v1 = Math.max(v1, q[2]); }
+      if ((u1 - u0) * (v1 - v0) < bestArea) { bestArea = (u1 - u0) * (v1 - v0); ang = a; }
+    }
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    let kept = 0;
+    for (const p of pts) {
+      const q = proj(p, ang);
+      if (q[0] < -0.007) continue;  // inner side: hinge clips, latch block, bolt
+      kept++;
+      for (let a = 0; a < 3; a++) { if (q[a] < mn[a]) mn[a] = q[a]; if (q[a] > mx[a]) mx[a] = q[a]; }
+    }
+    if (kept < 200 || mx[0] - mn[0] > 0.020 || mx[1] - mn[1] < 0.075 || mx[2] - mn[2] < 0.110) {
+      throw new Error(`addTrimmedHitboxes(starter_cap): plate filter off (kept ${kept}, size ${mn.map((x, a) => ((mx[a] - x) * 1000).toFixed(0)).join("x")} mm)`);
+    }
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const res = appendHitboxNodes(gl, curBin, mat, mn, mx, 0.002, targets, { rotation: mat3ToQuat([c, 0, s], [0, 1, 0], [-s, 0, c]) });
+    curBin = res.bin;
+    summary.explicit.starter_cap = { verts: kept, angleDeg: +(ang * 180 / Math.PI).toFixed(2), localMin: res.localMin, localMax: res.localMax };
+    for (const t of targets) { redirects.push(t); handled.add(t[0]); }
+  }
+  const rawXml = fs.readFileSync(path.join(CK_OUT, "tu154_interior.xml"), "utf8");
+  const ckiNodes = [];
+  for (const m of rawXml.matchAll(/<Component ID="CKI_([^"]+)" Node="([^"]+)">/g)) {
+    if (m[1] === m[2] && !handled.has(m[2])) ckiNodes.push(m[2]);
+  }
+  const ckiSet = new Set(ckiNodes);
+  const detectCapBounds = (pts) => {
+    const n = pts.length;
+    if (n < 25 || n > 2000) return null;
+    const vis = new Uint8Array(n);
+    const comps = [];
+    const eps2 = 0.015 * 0.015;
+    for (let i = 0; i < n; i++) {
+      if (vis[i]) continue;
+      vis[i] = 1;
+      const st = [i];
+      const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+      let cnt = 0;
+      while (st.length) {
+        const u = st.pop();
+        const p = pts[u];
+        cnt++;
+        for (let a = 0; a < 3; a++) { if (p[a] < mn[a]) mn[a] = p[a]; if (p[a] > mx[a]) mx[a] = p[a]; }
+        for (let j = 0; j < n; j++) {
+          if (vis[j]) continue;
+          const q = pts[j];
+          const dx = p[0] - q[0], dy = p[1] - q[1], dz = p[2] - q[2];
+          if (dx * dx + dy * dy + dz * dz <= eps2) { vis[j] = 1; st.push(j); }
+        }
+      }
+      const maxDim = Math.max(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]);
+      comps.push({ cnt, mn, mx, maxDim });
+    }
+    if (comps.length < 2) return null;
+    comps.sort((a, b) => b.cnt - a.cnt);
+    const c0 = comps[0];
+    if (c0.cnt < 25) return null;
+    for (let k = 1; k < comps.length; k++) {
+      const c = comps[k];
+      let d2 = 0;
+      for (let a = 0; a < 3; a++) {
+        const g = Math.max(0, Math.max(c0.mn[a] - c.mx[a], c.mn[a] - c0.mx[a]));
+        d2 += g * g;
+      }
+      if (!(c.cnt >= 4 && c.cnt <= 16 && c.maxDim < 0.001 && Math.sqrt(d2) > 0.020)) return null;
+    }
+    return { mn: c0.mn, mx: c0.mx };
+  };
+  for (const nid of ckiNodes) {
+    if (handled.has(nid)) continue;
+    const pts = readNodePositions(gl, curBin, nodeByName.get(nid));
+    const cap = detectCapBounds(pts);
+    if (!cap) continue;
+    let targets;
+    if (nid.startsWith("CK_C1_") && ckiSet.has("CK_C1R_" + nid.slice(6))) {
+      const base = nid.slice(6);
+      targets = enRuPair(base, `ps_${base}`);
+    } else if (nid.startsWith("CK_C1R_") && ckiSet.has("CK_C1_" + nid.slice(7))) {
+      const base = nid.slice(7);
+      targets = enRuPair(base, `ps_${base}`);
+    } else {
+      const langVar = nid.startsWith("CK_C1_") ? "TU_lang_hide_eng_objects"
+        : nid.startsWith("CK_C1R_") ? "TU_lang_hide_rus_objects" : null;
+      targets = [[nid, `CKH_ps_${nid}`, langVar]];
+    }
+    const res = appendHitboxNodes(gl, curBin, mat, cap.mn, cap.mx, 0.0015, targets);
+    curBin = res.bin;
+    for (const t of targets) { redirects.push(t); handled.add(t[0]); summary.pinchSpikes++; }
+  }
+  return { bin: curBin, redirects, summary };
 }
 // Standby magnetic compass KI-13: Felis models its liquid-filled glass bowl as a 22 mm sphere (outer and inner faces, 992 triangles of CKS_GL round 0 / -1.1801 / 21.5598).
 const KI13_BOWL = { c: [0, -1.1801, 21.5598], r: 0.03, windowZ: 0.004 };
@@ -1686,8 +1882,8 @@ function writeConfigs() {
     "[BRAKES]",
     "parking_brake = 1",
     "auto_brakes = 0",
-    "toe_brakes_scale = 0.36",
-    "differential_braking_scale = 0.45",
+    "toe_brakes_scale = 0.80",
+    "differential_braking_scale = 0.50",
     "hydraulic_system_scalar = 1",
     "",
     "[ELECTRICAL]",
@@ -2002,7 +2198,7 @@ function writeLayoutAndManifest() {
     export_type: "Community",
     builder: "Microsoft Flight Simulator 2024",
     package_order_hint: "CUSTOM_SIMOBJECTS",
-    package_version: "1.0.0",
+    package_version: "1.0.1",
     minimum_game_version: "1.9.21",
     release_notes: { neutral: { LastUpdate: "", OlderHistory: "" } },
     total_package_size: String(totalBytes).padStart(20, "0"),
@@ -2044,15 +2240,15 @@ async function main() {
   const nvuRep = splitNvuBlock(ckGl, ckBin0);
   const ki13 = splitCompassBowl(ckGl, nvuRep.bin);
   const unsFrame = addUnsFrame(ckGl, ki13.bin);
-  const spoilerHit = addSpoilerHandleHitbox(ckGl, unsFrame.bin);
-  const attAnims = addAttachToggleAnims(ckGl, spoilerHit.bin);
+  const trimmedHits = addTrimmedHitboxes(ckGl, unsFrame.bin);
+  const attAnims = addAttachToggleAnims(ckGl, trimmedHits.bin);
   const efb3d = injectEfbIntoInteriorGltf(ckGl, attAnims.bin);
   const mcp3d = injectMcpIntoInteriorGltf(ckGl, efb3d.bin);
   const ckMesh = injectCockpitMesh(ckGl, mcp3d.bin);
   const ckPbr = injectCockpitPbr(ckGl);
   const extEmis = zeroEmissive(ext.gl, ext.lit, injectGroundIntoExteriorXml(injectAuxIntoExteriorXml(injectGpuIntoExteriorXml(buildExteriorXml(extMeta, ext.smokeMade)))), "TU154_EXT_UNLIT");
   fs.writeFileSync(path.join(COMMON, "model", "TU154.xml"), extEmis.xml);
-  const ckXml = buildInteriorXml(ckMeta, nvuRep);
+  const ckXml = buildInteriorXml(ckMeta, nvuRep, trimmedHits.redirects);
   const intXmlBuilt = injectMcpIntoInteriorXml(injectEfbIntoInteriorXml(ckXml.xml));
   const ckSplit = splitUnlitInteriorMaterials(ckGl, ckLit, intXmlBuilt);
   const langFold = foldStaticLangVisibility(ckGl, intXmlBuilt);
@@ -2121,7 +2317,11 @@ async function main() {
       aftStripTris: nvuRep.aftStripTris,
     },
     uns_frame: { verts: unsFrame.verts, tris: unsFrame.tris },
-    spoiler_hit: { handleVerts: spoilerHit.handleVerts, localMin: spoilerHit.localMin, localMax: spoilerHit.localMax },
+    trimmed_hitboxes: {
+      total: trimmedHits.redirects.length,
+      explicit: Object.keys(trimmedHits.summary.explicit).length,
+      pinch_spikes: trimmedHits.summary.pinchSpikes,
+    },
     ki13_bowl: { window_tris: ki13.windowTris, case_tris: ki13.caseTris, glass_tris: ki13.glassTris },
     ext_emissive_nodes: Object.keys(extMeta.emissive_nodes || {}).length,
     ck_split_emissive_mirrored: mirrored,

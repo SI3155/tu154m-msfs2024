@@ -27,10 +27,10 @@ function tu154AircraftApp(efb, host) {
     ],
     ice: [
       { lv: "TU_antiice_ppd_3_heat_fail", en: "ABSU Pitot Heat Fail", ru: "Обогрев ППД АБСУ" },
-      { lv: "TU_failures_rio_fail", en: "Ice Detector (RIO-3)", ru: "Датчик обледенения РИО-3" },
+      { lv: "TU_failures_rio_fail", en: "RIO-3 Ice Detector", ru: "Датчик обледенения РИО-3" },
       { lv: "TU_failures_window_heat_fail_1", en: "Left Window Heat", ru: "Обогрев лев. стекла" },
       { lv: "TU_failures_pitot1", en: "Pitot #1 Blockage", ru: "Закупорка ППД #1" },
-      { lv: "TU_failures_static1", en: "Left Static Port Fail", ru: "Отказ статики (лев.)" }
+      { lv: "TU_failures_static1", en: "Left Static Port Fail", ru: "Отказ левой статики" }
     ]
   };
   function barRow(id, label) {

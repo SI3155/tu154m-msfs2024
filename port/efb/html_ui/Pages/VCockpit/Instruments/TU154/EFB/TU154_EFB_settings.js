@@ -10,7 +10,7 @@ function tu154SettingsApp(efb, host) {
     return s;
   }
   host.innerHTML =
-    '<div class="w2k-cols">' +
+    '<div class="w2k-cols" style="flex:1 0 auto">' +
     // Left column: Navigation Suite & Aircraft Options
     '<div class="w2k-col" style="flex:1.08 1 0">' +
       '<div class="w2k-group">' +
@@ -31,7 +31,6 @@ function tu154SettingsApp(efb, host) {
           '<div class="w2k-set-meta"><div class="w2k-set-title">' + t.simbrief + '</div><div class="w2k-set-desc">' + t.simbriefDesc + '</div></div>' +
           '<div class="bevel-in w2k-input-box" id="sSimbrief" data-input-group="TU154_EFB"><span id="sSimbriefVal">--</span><span style="opacity:0.65">#</span></div>' +
         '</div>' +
-        '<div style="font-size:12px;color:var(--ink-muted);margin-top:6px">' + t.navCaveat + '</div>' +
       '</div>' +
       '<div class="w2k-group" style="flex:1 1 auto">' +
         '<div class="w2k-group-title">' + t.grpAircraft + '</div>' +
@@ -63,7 +62,7 @@ function tu154SettingsApp(efb, host) {
     // Right column: Independent Tablet Settings & Power
     '<div class="w2k-col" style="flex:0.92 1 0">' +
       '<div class="w2k-group" style="flex:1 1 auto">' +
-        '<div class="w2k-group-title">' + t.grpEfb + ' (' + efb.unitLabel() + ')</div>' +
+        '<div class="w2k-group-title">' + t.grpEfb + '</div>' +
         '<div class="w2k-set-row">' +
           '<div class="w2k-set-meta"><div class="w2k-set-title">' + t.efbLang + '</div><div class="w2k-set-desc">' + t.efbLangDesc + '</div></div>' +
           segHtml("sEfbLang", [["en", t.langEn], ["ru", t.langRu]]) +

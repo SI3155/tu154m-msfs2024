@@ -504,6 +504,7 @@ html, body {
 }
 .w2k-kv .k {
   opacity: 0.82;
+  margin-right: 8px;
 }
 .w2k-kv .v {
   font-weight: 700;
@@ -528,8 +529,12 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 0;
+  padding: 3px 0;
   border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+.w2k-set-row .w2k-seg-item,
+.w2k-set-row .w2k-input-box {
+  height: 33px;
 }
 .w2k-set-row:last-child {
   border-bottom: none;
@@ -1141,7 +1146,6 @@ html, body {
   flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
-  row-gap: 4px;
   margin-bottom: 6px;
 }
 .flt-act-btn {
@@ -1341,10 +1345,12 @@ html, body {
 }
 .nvu-ch-box {
   flex: 1 1 0;
+  min-width: 0;
 }
 .nvu-ctl-box {
   width: 248px;
-  flex: 0 0 248px;
+  flex: 0 1 248px;
+  min-width: 176px;
 }
 .nvu-ch-hdr {
   display: flex;
@@ -1596,8 +1602,8 @@ html, body {
 .cl-probe.bad { background: var(--led-bad); }
 /* Auto FE, Aircraft & Sound Apps */
 .fe-phase-row {
-  flex: 0 0 48px;
-  min-height: 48px;
+  flex: 0 0 43px;
+  min-height: 43px;
   display: flex;
   align-items: center;
   padding: 0 10px;
@@ -1771,7 +1777,6 @@ html, body {
   align-items: center;
   flex: 0 0 auto;
   min-height: 36px;
-  row-gap: 4px;
   margin-bottom: 6px;
 }
 .ch-mode-seg {
@@ -1790,7 +1795,6 @@ html, body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  row-gap: 4px;
   flex: 1 1 auto;
   min-width: 0;
 }

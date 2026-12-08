@@ -249,23 +249,27 @@
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
     <Sound WwiseData="true" WwiseEvent="ENG_REV_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="1">
+      <Requires SimVar="GENERAL ENG COMBUSTION" Units="Bool" Index="1"><Range LowerBound="0.5"/></Requires>
       <Range LowerBound="10.0"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="1" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="1" RTPCName="TU154_ENG_REV"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
     <Sound WwiseData="true" WwiseEvent="ENG_REV_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="90" PositionX="-3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="1">
+      <Requires SimVar="GENERAL ENG COMBUSTION" Units="Bool" Index="1"><Range LowerBound="0.5"/></Requires>
       <Range LowerBound="10.0"/>
       <WwiseRTPC SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="1" RTPCName="TU154_ENG_REV"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
     <Sound WwiseData="true" WwiseEvent="ENG_REV_INN" ViewPoint="Inside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="3">
+      <Requires SimVar="GENERAL ENG COMBUSTION" Units="Bool" Index="3"><Range LowerBound="0.5"/></Requires>
       <Range LowerBound="10.0"/>
       <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="3" RTPCName="TU154_ENG_N2"/>
       <WwiseRTPC SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="3" RTPCName="TU154_ENG_REV"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>
     </Sound>
     <Sound WwiseData="true" WwiseEvent="ENG_REV_OUT" ViewPoint="Outside" Continuous="true" FadeOutType="1" FadeOutTime="0.25" FullScaleDistance="90" PositionX="3.22" PositionY="-1.50" PositionZ="-12.95" SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="3">
+      <Requires SimVar="GENERAL ENG COMBUSTION" Units="Bool" Index="3"><Range LowerBound="0.5"/></Requires>
       <Range LowerBound="10.0"/>
       <WwiseRTPC SimVar="TURB ENG REVERSE NOZZLE PERCENT" Units="Percent" Index="3" RTPCName="TU154_ENG_REV"/>
       <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>

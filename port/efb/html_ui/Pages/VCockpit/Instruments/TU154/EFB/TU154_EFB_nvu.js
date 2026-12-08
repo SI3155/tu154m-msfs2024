@@ -155,11 +155,11 @@ function tu154NvuApp(efb, host) {
       '<div class="w2k-group-title">' + t.grpLegs + '</div>' +
       '<div class="bevel-in flt-tbl-wrap">' +
         '<div class="flt-tbl-hdr">' +
-          '<span style="width:48px">' + t.colLeg + '</span>' +
-          '<span style="width:210px">' + t.colSeg + '</span>' +
-          '<span style="width:110px;text-align:right">' + t.colZpu + '</span>' +
-          '<span style="width:120px;text-align:right">' + t.colS + '</span>' +
-          '<span style="flex:1 1 auto;text-align:right">' + t.colStatus + '</span>' +
+          '<span style="width:42px;flex:0 0 42px">' + t.colLeg + '</span>' +
+          '<span style="flex:1.25 1 110px;min-width:0">' + t.colSeg + '</span>' +
+          '<span style="width:76px;flex:0 0 76px;text-align:right">' + t.colZpu + '</span>' +
+          '<span style="width:94px;flex:0 0 94px;text-align:right">' + t.colS + '</span>' +
+          '<span style="flex:1 1 104px;min-width:0;text-align:right">' + t.colStatus + '</span>' +
         '</div>' +
         '<div class="flt-tbl-body" id="nvuLegBody" data-input-group="TU154_EFB"></div>' +
       '</div>' +
@@ -318,17 +318,17 @@ function tu154NvuApp(efb, host) {
           var stCls = "";
           if (st.loaded) {
             if (i < st.activeLeg) { stLabel = t.legDone; stCls = "done"; }
-            else if (i === st.activeLeg) { stLabel = t.legActive + " (CH" + ch + ")"; stCls = "act"; }
-            else if (i === st.activeLeg + 1) { stLabel = t.legNext + " (CH" + altCh + ")"; stCls = "nxt"; }
+            else if (i === st.activeLeg) { stLabel = t.legActive + " · CH" + ch; stCls = "act"; }
+            else if (i === st.activeLeg + 1) { stLabel = t.legNext + " · CH" + altCh; stCls = "nxt"; }
           }
           var selCls = i === st.selectedLeg ? " sel" : "";
           html +=
             '<div class="flt-tbl-row nvu-leg-row ' + stCls + selCls + '" data-leg="' + i + '" data-input-group="TU154_EFB">' +
-              '<span style="width:48px;font-weight:700">' + (i + 1 < 10 ? "0" + (i + 1) : (i + 1)) + '</span>' +
-              '<span style="width:210px;font-weight:700">' + lg.from + ' -> ' + lg.to + '</span>' +
-              '<span style="width:110px;text-align:right">' + fmtZpu(lg.zpu) + '</span>' +
-              '<span style="width:120px;text-align:right;font-weight:700">-' + lg.distKm.toFixed(1) + ' km</span>' +
-              '<span style="flex:1 1 auto;text-align:right;font-weight:700">' + stLabel + '</span>' +
+              '<span style="width:42px;flex:0 0 42px;font-weight:700">' + (i + 1 < 10 ? "0" + (i + 1) : (i + 1)) + '</span>' +
+              '<span style="flex:1.25 1 110px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700">' + lg.from + ' -> ' + lg.to + '</span>' +
+              '<span style="width:76px;flex:0 0 76px;text-align:right">' + fmtZpu(lg.zpu) + '</span>' +
+              '<span style="width:94px;flex:0 0 94px;text-align:right;font-weight:700">-' + lg.distKm.toFixed(1) + ' km</span>' +
+              '<span style="flex:1 1 104px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-weight:700">' + stLabel + '</span>' +
             '</div>';
         }
         body.innerHTML = html;

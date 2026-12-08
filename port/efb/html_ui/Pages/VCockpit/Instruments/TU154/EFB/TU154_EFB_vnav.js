@@ -80,7 +80,7 @@ function tu154VnavApp(efb, host) {
               '<div class="vn-dev-mid"></div>' +
               '<div class="vn-dev-pin" id="vnDevPin"></div>' +
             '</div>' +
-            '<div class="ld-cg-scale"><span>-1000 m (' + t.below + ')</span><span>0 m</span><span>+1000 m (' + t.above + ')</span></div>' +
+            '<div class="ld-cg-scale"><span>-1000 m</span><span>0 m</span><span>+1000 m</span></div>' +
           '</div>' +
         '</div>' +
         '<div class="w2k-group" style="flex:1 1 auto">' +
@@ -266,7 +266,7 @@ function tu154VnavApp(efb, host) {
       if (st.ofpKey !== key) syncRouteTarget();
       if (st.wptIdx < 0 || st.wptIdx >= wpts.length) st.wptIdx = findDefaultBodIdx(wpts);
       var sel = wpts[st.wptIdx];
-      wName = sel.ident + (sel.isFaf ? " [FAF]" : "") + " (#" + (st.wptIdx + 1) + ")";
+      wName = sel.ident + (sel.isFaf ? " · FAF" : "");
       st.distKm = Math.round(liveRouteDistKm(wpts, st.wptIdx));
     } else {
       wName = t.modeManual;

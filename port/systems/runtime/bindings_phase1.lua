@@ -22,10 +22,15 @@ return function(R)
   local function rd(felis, elem, var, unit, param, scale, offset, fn)
     B.reads[#B.reads + 1] = { felis, elem, var, unit, param, scale or 1, offset or 0, fn }
   end
-  -- Felis commands held by a repeating key (trim switches): 'begin' on the first event, 'end' dur after the last one
+  -- Felis commands held by a repeating key (trim switches, brakes): 'begin' on the first event, 'end' dur after the last one.
   local HOLD_S = 0.5
   local held = {}
   local function holdCmd(name, dur) if not held[name] then R.cmd(name, 'begin') end held[name] = (R.t or 0) + (dur or HOLD_S) end
+  local function holdBrake(name)
+    local isRepeat = held[name] ~= nil
+    if not isRepeat then R.cmd(name, 'begin') end
+    held[name] = (R.t or 0) + (isRepeat and 0.25 or 0.65)
+  end
   local function releaseCmd(name) if held[name] then held[name] = nil; R.cmd(name, 'end') end end
   local function holdTick() for k, t in pairs(held) do if (R.t or 0) >= t then held[k] = nil; R.cmd(k, 'end') end end end
   -- Radios
@@ -305,11 +310,29 @@ return function(R)
   }) do
     rd(r[1], 0, r[2], r[3], r[5], r[4], 0, r[6])
   end
+  -- N2 for Felis: X-Plane's N1 -> N2 curve at MSFS' actual N1.
+  local N1_TO_N2 = {
+    { 0, 0 }, { 34.5, 73.78 }, { 67.72, 89.46 }, { 68.27, 89.67 }, { 77.82, 93.1 }, { 83.2, 94.88 }, { 89.68, 96.94 },
+    { 94.74, 98.47 }, { 98.32, 99.52 }, { 99.75, 99.95 }, { 101.77, 100.5 }, { 119.38, 105 },
+  }
+  R.N1_TO_N2 = N1_TO_N2  -- R.* for the harness
+  function B.n2FromN1(n1, n2)
+    local t = N1_TO_N2
+    local x = n1
+    local k = 2
+    while k < #t and x > t[k][1] do k = k + 1 end
+    local a, b = t[k - 1], t[k]
+    local curve = a[2] + (b[2] - a[2]) * (x - a[1]) / (b[1] - a[1])
+    local w = clamp((n1 - 30) / 4.5, 0, 1)
+    return n2 + (curve - n2) * w
+  end
+  R.n2FromN1 = B.n2FromN1
   -- 3 engines: MSFS indices 1..3 -> Felis 0..2
   for n = 1, 3 do
     local i = n - 1
     rd('sim/flightmodel/engine/ENGN_N1_', i, 'A:TURB ENG N1', 'percent', n)
-    rd('sim/flightmodel/engine/ENGN_N2_', i, 'A:TURB ENG N2', 'percent', n)
+    rd('sim/flightmodel/engine/ENGN_N2_', i, 'A:TURB ENG N2', 'percent', n, 1, 0,
+      function(v) return B.n2FromN1(aget('A:TURB ENG N1', 'percent', n), v) end)
     rd('sim/flightmodel2/engines/engine_is_burning_fuel', i, 'A:GENERAL ENG COMBUSTION', 'bool', n)
     rd('sim/flightmodel2/engines/starter_making_torque', i, 'A:GENERAL ENG STARTER ACTIVE', 'bool', n)
     rd('sim/cockpit2/engine/indicators/EGT_deg_C', i, 'A:GENERAL ENG EXHAUST GAS TEMPERATURE', 'celsius', n)
@@ -326,10 +349,15 @@ return function(R)
   rd('sim/flightmodel2/gear/tire_vertical_deflection_mtr', 2, 'A:CONTACT POINT COMPRESSION', 'percent over 100', 2, 0.400)
   -- Payload
   -- Felis' Load page planned load split over flight_model.cfg's stations 1-7: three cockpit seats, forward cabin (zones 1-2), aft cabin (zones 4-6), forward / aft hold.
+  B.NST = 7
+  -- share of a load with no Felis split (MSFS spawn defaults): forward / aft cabin
+  B.PL_DEFAULT = { 0, 0, 0, 0.42, 0.58, 0, 0 }
+  R.PL_NST, R.PL_DEFAULT = B.NST, B.PL_DEFAULT
   function B.payloadSplit()
     local p = function(n) return max(0, get('sim/custom/payload/' .. n)) end
     local crew = p('crew_num')
-    local s = { 0, 0, 0, 0, 0, 0, 0 }
+    local s = {}
+    for i = 1, B.NST do s[i] = 0 end
     s[1] = min(crew, 1) * 80
     s[2] = clamp(crew - 1, 0, 1) * 80
     s[3] = max(crew - 2, 0) * 80
@@ -344,7 +372,7 @@ return function(R)
   B.PL_PERIOD = 1.0  -- s between station writes while Felis' gradual loading ramps m_fixed
   function B.payloadSync(force)
     local simSum = 0
-    for st = 1, 7 do simSum = simSum + (aget('A:PAYLOAD STATION WEIGHT', 'kilograms', st) or 0) end
+    for st = 1, B.NST do simSum = simSum + (aget('A:PAYLOAD STATION WEIGHT', 'kilograms', st) or 0) end
     local fel = get('sim/flightmodel/weight/m_fixed')
     local pl = B.pl
     if not pl then
@@ -358,11 +386,13 @@ return function(R)
       if R.mode == 'normal' and (force or (R.t - pl.t) >= B.PL_PERIOD) then
         local s = B.payloadSplit()
         local sum = 0
-        for i = 1, 7 do sum = sum + s[i] end
+        for i = 1, B.NST do sum = sum + s[i] end
         local k = sum > 0 and fel / sum or 0
+        local dsum = 0
+        for i = 1, B.NST do dsum = dsum + B.PL_DEFAULT[i] end
         local tot = 0
-        for i = 1, 7 do
-          local w = sum > 0 and s[i] * k or (i == 4 and fel * 0.42 or (i == 5 and fel * 0.58 or 0))
+        for i = 1, B.NST do
+          local w = sum > 0 and s[i] * k or fel * B.PL_DEFAULT[i] / dsum
           setA('A:PAYLOAD STATION WEIGHT', 'kilograms', w, i)
           tot = tot + w
         end
@@ -865,7 +895,7 @@ return function(R)
     if cfg.payload ~= 'msfs' then B.payloadSync()
     else  -- MSFS -> Felis only
       local payload = 0
-      for st = 1, 7 do payload = payload + (aget('A:PAYLOAD STATION WEIGHT', 'kilograms', st) or 0) end
+      for st = 1, B.NST do payload = payload + (aget('A:PAYLOAD STATION WEIGHT', 'kilograms', st) or 0) end
       put('sim/flightmodel/weight/m_fixed', 0, payload)
     end
     -- Keep prop_mode[0..2] (cockpit reverser visibility) synced with ENGN_propmode[0..2] (1 forward, 3 reverse)
@@ -958,8 +988,41 @@ return function(R)
     put('sim/flightmodel/engine/ENGN_propmode', 2, 1); put('sim/cockpit2/engine/actuators/prop_mode', 2, 1)
     for n = 1, 3 do R.lever(n, 0, true, true) end
   end
-  B.keys.THROTTLE_INCR = function() for n = 1, 3 do R.lever(n, clamp(R.leverOf(n) + 0.03, 0, 1), true, true) end end
-  B.keys.THROTTLE_DECR = function() for n = 1, 3 do R.lever(n, clamp(R.leverOf(n) - 0.03, 0, 1), true, true) end end
+  local function stepEngine(n, d, revAny)
+    local i = n - 1
+    if revAny == nil then revAny = (get('sim/flightmodel/engine/ENGN_propmode', 0) == 3 or get('sim/flightmodel/engine/ENGN_propmode', 2) == 3) end
+    if n == 2 and revAny then
+      R.lever(2, 0, true, true)
+      return
+    end
+    local inRev = (n ~= 2) and (get('sim/flightmodel/engine/ENGN_propmode', i) == 3)
+    local cur = R.leverOf(n)
+    if inRev then
+      -- In reverse mode, DECR (d < 0, e.g. F2) pulls further into reverse (lever 0 -> 1); INCR (d > 0, e.g. F3) reduces and stows at 0.
+      local nxt = cur - d
+      if nxt <= 0.0001 then
+        put('sim/flightmodel/engine/ENGN_propmode', i, 1)
+        put('sim/cockpit2/engine/actuators/prop_mode', i, 1)
+        R.lever(n, 0, true, true)
+      else
+        R.lever(n, clamp(nxt, 0, 1), true, true)
+      end
+    elseif d < 0 and cur <= 0.001 and n ~= 2 and get('sim/custom/controlls/throttle_lock') < 0.2
+        and aget('A:SIM ON GROUND', 'bool') > 0.5 then
+      -- Pressing DECR (F2) past idle engages reverse on engines 1 & 3 and steps reverse thrust up; on the ground only, so holding F2 down to idle in flight cannot deploy the reversers.
+      put('sim/flightmodel/engine/ENGN_propmode', i, 3)
+      put('sim/cockpit2/engine/actuators/prop_mode', i, 3)
+      R.lever(n, clamp(-d, 0, 1), true, true)
+    else
+      R.lever(n, clamp(cur + d, 0, 1), true, true)
+    end
+  end
+  local function stepAll(d)
+    local revAny = (get('sim/flightmodel/engine/ENGN_propmode', 0) == 3 or get('sim/flightmodel/engine/ENGN_propmode', 2) == 3)
+    for n = 1, 3 do stepEngine(n, d, revAny) end
+  end
+  B.keys.THROTTLE_INCR = function() stepAll(0.03) end
+  B.keys.THROTTLE_DECR = function() stepAll(-0.03) end
   B.keys.THROTTLE_REVERSE_THRUST_TOGGLE = function() R.cmd('sim/engines/thrust_reverse_toggle', 'once') end
   B.keys.THROTTLE_REVERSE_THRUST_HOLD = function(p0)
     local rev = (tonumber(p0) or 0) > 0 and 3 or 1
@@ -995,9 +1058,9 @@ return function(R)
   B.keys.GEAR_DOWN = function() R.cmd('sim/flight_controls/landing_gear_down', 'once') end
   B.keys.AXIS_LEFT_BRAKE_SET = function(p0) put('sim/joystick/joy_mapped_axis_value', 6, normThrottle(p0)) end
   B.keys.AXIS_RIGHT_BRAKE_SET = function(p0) put('sim/joystick/joy_mapped_axis_value', 7, normThrottle(p0)) end
-  B.keys.BRAKES = function() holdCmd('sim/flight_controls/brakes_regular') end
-  B.keys.BRAKES_LEFT = function() holdCmd('sim/flight_controls/left_brake') end
-  B.keys.BRAKES_RIGHT = function() holdCmd('sim/flight_controls/right_brake') end
+  B.keys.BRAKES = function() holdBrake('sim/flight_controls/brakes_max') end
+  B.keys.BRAKES_LEFT = function() holdBrake('sim/flight_controls/left_brake') end
+  B.keys.BRAKES_RIGHT = function() holdBrake('sim/flight_controls/right_brake') end
   -- Felis toggles its lever; the parking-brake read-back in B.post waits 1.5 s so MSFS' own native toggle of the same key is not taken as a second toggle
   B.keys.PARKING_BRAKES = function() B.parkSentT = R.t; R.cmd('sim/flight_controls/brakes_toggle_max', 'once') end
   -- Autopilot / Autothrottle / TOGA hardware bindings
@@ -1065,7 +1128,7 @@ return function(R)
     put('sim/flightmodel/engine/ENGN_propmode', idx, m); put('sim/cockpit2/engine/actuators/prop_mode', idx, m)
     if on then R.lever(idx + 1, 0, true, true) end
   end
-  local function step(n, d) R.lever(n, clamp(R.leverOf(n) + d, 0, 1), true, true) end
+  local function step(n, d) stepEngine(n, d) end
   local function stepE(d) return function(e) for n = 1, 3 do if eng(e, n) then step(n, d) end end end end
   local function full(n) R.lever(n, 1, true, true) end
   local function cut(n) if n ~= 2 then setRev(n - 1, false) end R.lever(n, 0, true, true) end
@@ -1132,6 +1195,11 @@ return function(R)
   K.SPOILERS_INC, K.SPOILERS_DEC = function() put(SB, 0, clamp(get(SB) + 0.1, 0, 1)) end, function() put(SB, 0, clamp(get(SB) - 0.1, 0, 1)) end
   K.FLAPS_SET = function(v) put('sim/cockpit2/controls/flap_ratio', 0, u01(v)) end
   K.GEAR_SET = function(v) R.cmd((tonumber(v) or 0) > 0 and 'sim/flight_controls/landing_gear_down' or 'sim/flight_controls/landing_gear_up', 'once') end
+  -- BRAKE PARKING POSITION is not settable per the SDK simvar table (the write works on some sims only), so the PARKING_BRAKE_SET key event is the main path and the simvar write stays as a second one.
+  function B.parkSet(on)
+    key('PARKING_BRAKE_SET', on)
+    setA('A:BRAKE PARKING POSITION', 'bool', on)
+  end
   K.PARKING_BRAKE_SET = function(v) put('sim/custom/controll/parking_brake', 0, (tonumber(v) or 0) > 0 and 1 or 0) end
   -- Nose wheel tiller -> Felis' tiller axis; MSFS axis + = left, X-Plane + = right
   K.AXIS_STEERING_SET = function(v) R.S.axisInput(38, clamp(-(tonumber(v) or 0) / 16383, -1, 1)) end
@@ -1209,14 +1277,29 @@ return function(R)
     end
     return ys[#ys]
   end
+  local AIR_IDLE_N1, AIR_IDLE_S = 41.8, 2.5
+  local airIdle = { w = 0, t = nil }
+  local function airIdleW()
+    local now = R.t or 0
+    if airIdle.t ~= now then
+      local dt = airIdle.t and clamp(now - airIdle.t, 0, 0.2) or 0
+      airIdle.t = now
+      local tgt = aget('A:SIM ON GROUND', 'bool') > 0.5 and 0 or 1
+      airIdle.w = clamp(airIdle.w + clamp(tgt - airIdle.w, -dt / AIR_IDLE_S, dt / AIR_IDLE_S), 0, 1)
+    end
+    return airIdle.w
+  end
   function B.thrMapPct(use)
     local m = cfg.thrMap
     if not m then return clamp(use, 0, 1) * 100 end
     local a = clamp((get('sim/flightmodel/position/elevation') or 0) / m.altTop, 0, 1)
     local v = (use - m.hiBase * a) / (1 - (1 - m.hiSlope) * a)
-    local n1 = (1 - a) * interp(m.v, m.gnd, v) + a * interp(m.v, m.hi, v)
+    local taper = 1 - clamp((v - m.v[1]) / (m.v[2] - m.v[1]), 0, 1)
+    local gnd = interp(m.v, m.gnd, v) + (AIR_IDLE_N1 - m.gnd[1]) * taper * airIdleW()
+    local n1 = (1 - a) * gnd + a * interp(m.v, m.hi, v)
     return clamp((n1 - m.idle) / ((m.top or 100) - m.idle), 0, 1) * 100
   end
+  R.thrMapPct = B.thrMapPct  -- for the harness
   function B.thrMapRevPct(use, minLim)
     local m = cfg.thrMap
     if not m then return minLim * 100 * clamp(use, 0, 1) end
@@ -1343,7 +1426,7 @@ return function(R)
     put('sim/cockpit2/controls/speedbrake_ratio', 0, 0)
     put('sim/cockpit2/controls/flap_ratio', 0, 0)
     put('sim/custom/controll/parking_brake', 0, 1)
-    setA('A:BRAKE PARKING POSITION', 'bool', 1)
+    B.parkSet(1)
     put('sim/custom/anim/gear_blocks', 0, 1)
     put('sim/custom/anim/engine_caps', 0, 1)
     put('sim/custom/anim/sensors_caps', 0, 1)
@@ -1424,12 +1507,15 @@ return function(R)
     if cfg.throttles ~= 'msfs' then
       local minLim = cfg.minThrottleLimit or -0.45
       local revAny = (get('sim/flightmodel/engine/ENGN_propmode', 0) == 3) or (get('sim/flightmodel/engine/ENGN_propmode', 2) == 3)
+      airIdleW()  -- keep the ground / air idle blend running while the levers are in reverse
       for n = 1, 3 do
         local i = n - 1
         local use = clamp(get('sim/flightmodel/engine/ENGN_thro_use', i), 0, 1.1)
         local rev = (get('sim/flightmodel/engine/ENGN_propmode', i) == 3)
         local pct
-        if rev then pct = B.thrMapRevPct(use, minLim)
+        -- An engine that is not burning gets no reverse: MSFS opened the reverse nozzle on the lever alone, so a cold aircraft moved its buckets and played the reverse sound.
+        if rev and aget('A:GENERAL ENG COMBUSTION', 'bool', n) <= 0.5 then pct = 0
+        elseif rev then pct = B.thrMapRevPct(use, minLim)
         elseif n == 2 and revAny then pct = 0
         else pct = B.thrMapPct(use) end
         pct = floor(pct * 10 + 0.5) / 10
@@ -1612,13 +1698,18 @@ return function(R)
     -- Brakes & parking brake
     if cfg.brakes ~= 'msfs' then
       local pb = get('sim/custom/controll/parking_brake') > 0.5 and 1 or 0
-      if changed('park_brk', pb) then setA('A:BRAKE PARKING POSITION', 'bool', pb); B.parkSentT = R.t end
+      if changed('park_brk', pb) then B.parkSet(pb); B.parkSentT = R.t; B.parkTry = 0; B.parkOk = false end
       -- MSFS' own parking brake (PARKING_BRAKES is not masked, the EFB, ATC / GSX) moved without Felis: Felis' lever follows, 1.5 s after our own last write so a write still settling is not read back.
       if R.mode == 'normal' and R.t - (B.parkSentT or -1e9) > 1.5 then
         local mp = aget('A:BRAKE PARKING POSITION', 'bool') > 0.5 and 1 or 0
-        if mp ~= pb then
+        if mp == pb then
+          B.parkOk = true
+        elseif not B.parkOk and (B.parkTry or 3) < 3 then
+          B.parkTry = B.parkTry + 1; B.parkSet(pb); B.parkSentT = R.t
+        else
           put('sim/custom/controll/parking_brake', 0, mp)
           changed('park_brk', mp)  -- recorded, no echo back to MSFS
+          B.parkOk = true
         end
       end
       local toeL = clamp(get('sim/flightmodel/controls/l_brake_add'), 0, 1)

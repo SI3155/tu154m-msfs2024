@@ -2,17 +2,17 @@
 function tu154AutoFeApp(efb, host) {
   var t = efb.t().autofe;
   var PHASES = [
-    { id: 1, tier: "6a", en: "1. Cold & Dark Power-Up", ru: "1. Питание из Cold & Dark", descEn: "Init safety, BAT 1-4 V check, GPU/RAP, VU1/2, PTS-250 36V test", descRu: "Исходное полож., АКБ 1-4, РАП, ВУ1/2, тест ПТС-250 36В" },
-    { id: 2, tier: "6a", en: "2. RLE Tests, APU & Hydro", ru: "2. Тесты РЛЭ, ВСУ и ГС", descEn: "11 lamp tests, SPZ/smoke/SRD sirens, UT-7A/vibro, fuel H/P, SOI-21, MSRP, APU & hydro", descRu: "11 ламп-тестов, СПЗ/дым/СРД сирены, УТ-7А/вибро, Н/Р топл., СОИ-21, МСРП, ВСУ и ГС" },
-    { id: 3, tier: "6a", en: "3. Before Start FE Flow", ru: "3. Перед запуском (Б/И)", descEn: "Covers off, doors, RA-56 x9, fire valves, pumps AUTO, APU bleed, CL #1", descRu: "Заглушки, двери, РА-56 x9, краны, насосы АВТО, отбор ВСУ, КП #1" },
-    { id: 4, tier: "6a", en: "4. 3-Engine Start (2-3-1)", ru: "4. Запуск двиг. (2-3-1)", descEn: "Start Eng 2, 3, 1 sequentially, gen test & online, APU bleed off", descRu: "Запуск двиг. 2, 3, 1, проверка и вкл. генераторов, отбор ВСУ выкл" },
-    { id: 5, tier: "6b", en: "5. Before Taxi & SRD", ru: "5. Перед рулением и СРД", descEn: "Elec users, engine bleed, SRD 650/0.59, SOI-21 ON, drain heat, CL #2", descRu: "Потребители, отбор двиг., СРД 650/0.59, СОИ-21 ВКЛ, обогрев, КП #2" },
-    { id: 6, tier: "6b", en: "6. Before Takeoff", ru: "6. Перед взлётом", descEn: "APU cooldown & stop (RPM<2%), fuel AUTO verify, CL #3/#4/#5", descRu: "Останов ВСУ (об.<2%), топливо АВТО, КП #3/#4/#5" },
-    { id: 7, tier: "6b", en: "7. Climb & Cruise", ru: "7. Набор и эшелон", descEn: "5000m Tank 1 check, 6-tank burn balance, 0.59 diff press, auto ice", descRu: "Бак 1 на 5000м, баланс 6 баков, перепад 0.59, авто ПОС" },
-    { id: 8, tier: "6c", en: "8. Descent & Approach", ru: "8. Снижение и заход", descEn: "Dest QNH -> SRD, door heat, landing fuel report, gear check CL #6/#9", descRu: "Давление аэродр. в СРД, обогр. дверей, остаток топл., шасси КП #6/#9" },
-    { id: 9, tier: "6c", en: "9. After Landing / Taxi-In", ru: "9. После посадки (руление)", descEn: "Wing/slat anti-ice & SOI-21 off, gear fan ON, start APU (engines stay running)", descRu: "ПОС/СОИ выкл, вент. шасси ВКЛ, запуск ВСУ (двиг. работают)" },
-    { id: 10, tier: "6c", en: "10. Gate Shutdown (Turn.)", ru: "10. Останов на стоянке", descEn: "Requires stopped + park brake: APU/GPU bus, cut 3 engines, pumps/MSRP off", descRu: "Треб. стоян. тормоз: ВСУ/РАП на сеть, останов 3 двиг., МСРП выкл" },
-    { id: 11, tier: "6c", en: "11. Securing / Cold & Dark", ru: "11. Обесточивание (Cold&Dark)", descEn: "Safe APU stop (wait RPM<2%), SPZ, gear fan, VU & batteries OFF", descRu: "Останов ВСУ (об.<2%), выкл. СПЗ, вент., ВУ и аккумуляторов" }
+    { id: 1, tier: "GND", en: "1. Cold & Dark Power-Up", ru: "1. Питание из Cold & Dark", descEn: "Init safety, BAT 1-4 V check, GPU/RAP, VU1/2, PTS-250 36V test", descRu: "Исходное полож., АКБ 1-4, РАП, ВУ1/2, тест ПТС-250 36В" },
+    { id: 2, tier: "GND", en: "2. RLE Tests, APU & Hydro", ru: "2. Тесты РЛЭ, ВСУ и ГС", descEn: "11 lamp tests, SPZ/smoke/SRD sirens, UT-7A/vibro, fuel H/P, SOI-21, MSRP, APU & hydro", descRu: "11 ламп-тестов, СПЗ/дым/СРД сирены, УТ-7А/вибро, Н/Р топл., СОИ-21, МСРП, ВСУ и ГС" },
+    { id: 3, tier: "GND", en: "3. Before Start FE Flow", ru: "3. Перед запуском", descEn: "Covers off, doors, RA-56 x9, fire valves, pumps AUTO, APU bleed, CL #1", descRu: "Заглушки, двери, РА-56 x9, краны, насосы АВТО, отбор ВСУ, КП #1" },
+    { id: 4, tier: "GND", en: "4. Engine Start", ru: "4. Запуск двигателей", descEn: "Start Eng 2, 3, 1 sequentially, gen test & online, APU bleed off", descRu: "Запуск двиг. 2, 3, 1, проверка и вкл. генераторов, отбор ВСУ выкл" },
+    { id: 5, tier: "FLT", en: "5. Before Taxi & SRD", ru: "5. Перед рулением и СРД", descEn: "Elec users, engine bleed, SRD 650/0.59, SOI-21 ON, drain heat, CL #2", descRu: "Потребители, отбор двиг., СРД 650/0.59, СОИ-21 ВКЛ, обогрев, КП #2" },
+    { id: 6, tier: "FLT", en: "6. Before Takeoff", ru: "6. Перед взлётом", descEn: "APU cooldown & stop, fuel AUTO verify, CL #3/#4/#5", descRu: "Охлаждение и останов ВСУ, топливо АВТО, КП #3/#4/#5" },
+    { id: 7, tier: "FLT", en: "7. Climb & Cruise", ru: "7. Набор и эшелон", descEn: "5000m Tank 1 check, 6-tank burn balance, 0.59 diff press, auto ice", descRu: "Бак 1 на 5000м, баланс 6 баков, перепад 0.59, авто ПОС" },
+    { id: 8, tier: "ARR", en: "8. Descent & Approach", ru: "8. Снижение и заход", descEn: "Dest QNH -> SRD, door heat, landing fuel report, gear check CL #6/#9", descRu: "Давление аэродр. в СРД, обогр. дверей, остаток топл., шасси КП #6/#9" },
+    { id: 9, tier: "ARR", en: "9. After Landing", ru: "9. После посадки", descEn: "Wing/slat anti-ice & SOI-21 off, gear fan ON, start APU", descRu: "ПОС/СОИ выкл, вент. шасси ВКЛ, запуск ВСУ" },
+    { id: 10, tier: "ARR", en: "10. Engine Shutdown", ru: "10. Останов на стоянке", descEn: "Requires stopped + park brake: APU/GPU bus, cut 3 engines, pumps/MSRP off", descRu: "Треб. стоян. тормоз: ВСУ/РАП на сеть, останов 3 двиг., МСРП выкл" },
+    { id: 11, tier: "ARR", en: "11. Securing / Cold & Dark", ru: "11. Обесточивание", descEn: "APU shutdown, SPZ, gear fan, VU & batteries OFF", descRu: "Останов ВСУ, выкл. СПЗ, вент., ВУ и аккумуляторов" }
   ];
   if (!window.TU154_FE_STATE) {
     window.TU154_FE_STATE = {
@@ -196,7 +196,7 @@ function tu154AutoFeApp(efb, host) {
       var isSel = p.id === st.selectedPhase;
       var isAct = p.id === st.activePhase && master && !st.paused;
       var isDone = (st.doneMask & (1 << p.id)) !== 0;
-      var tag = isAct ? t.tagActive : (isDone ? t.tagDone : p.tier.toUpperCase());
+      var tag = isAct ? t.tagActive : (isDone ? t.tagDone : "");
       var cls = "fe-phase-row" + (isAct ? " act" : (isDone ? " done" : "")) + (isSel ? " sel" : "");
       html +=
         '<div class="' + cls + '" data-pid="' + p.id + '" data-input-group="TU154_EFB">' +
@@ -222,7 +222,7 @@ function tu154AutoFeApp(efb, host) {
     var wObj = WARN_LABELS[rtWarn];
     var wStr = wObj ? (" [" + (isRu ? wObj.ru : wObj.en) + "]") : "";
     var stepTxt = master
-      ? (rtOvrd ? (isRu ? "ПЕРЕХВАТ ПИЛОТОМ" : "PILOT OVERRIDE (YIELDED)")
+      ? (rtOvrd ? (isRu ? "ПЕРЕХВАТ ПИЛОТОМ" : "PILOT OVERRIDE")
         : (st.paused ? t.stPaused
           : (st.activePhase ? (rtTotal > 0 ? ("STEP " + rtStep + "/" + rtTotal + wStr) : t.stepWatching)
             : (wStr ? ("OK" + wStr) : t.stepStandby))))

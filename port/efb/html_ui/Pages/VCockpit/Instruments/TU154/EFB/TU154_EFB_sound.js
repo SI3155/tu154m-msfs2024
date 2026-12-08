@@ -42,8 +42,8 @@ function tu154SoundApp(efb, host) {
       '</div>' +
       rows +
       '<div class="w2k-btn-pair" style="margin-top:12px">' +
-        '<div class="w2k-btn" id="sndCrewVo" data-input-group="TU154_EFB">' + t.crewVoLbl + ': <span id="sndCrewVoV">--</span></div>' +
-        '<div class="w2k-btn" id="sndVoLang" data-input-group="TU154_EFB">' + t.langLbl + ': <span id="sndVoLangV">--</span></div>' +
+        '<div class="w2k-btn" id="sndCrewVo" data-input-group="TU154_EFB">' + t.crewVoLbl + ': <span id="sndCrewVoV" style="margin-left:5px">--</span></div>' +
+        '<div class="w2k-btn" id="sndVoLang" data-input-group="TU154_EFB">' + t.langLbl + ': <span id="sndVoLangV" style="margin-left:5px">--</span></div>' +
         '<div class="w2k-btn" id="sndTestVo" data-input-group="TU154_EFB">' + t.btnTestVo + '</div>' +
       '</div>' +
       '<div style="font-size:13px;color:var(--ink-muted);margin-top:auto;padding-top:10px">' + t.note + '</div>' +

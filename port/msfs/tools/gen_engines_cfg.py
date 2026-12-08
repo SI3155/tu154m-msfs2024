@@ -70,8 +70,7 @@ def main():
     print(" n2_to_n1: %d points, largest deviation of a dropped point %.2f N1" % (len(pts), worst))
     machs = (0.0, 0.9)
     n2n1 = ", ".join([":".join(["0"] + [f"{m:g}" for m in machs])] + [":".join([f"{n2:g}"] + [f"{n1:g}"] * len(machs)) for n2, n1 in pts])
-    # thrust multiplier vs N1 (ground, Felis' kgf / TO kgf at the regime's sim N1); same in every Mach column
-    th = [(0.0, 0.0)] + [(l[0], round(k / to_kgf, 4)) for l, k in zip(lo_g, kgf)]
+    th = [(0.0, 0.0), (lo_g[0][0], 0.040), (50.0, 0.145)] + [(l[0], round(k / to_kgf, 4)) for l, k in zip(lo_g[1:], kgf[1:])]
     slope = (th[-1][1] - th[-2][1]) / (th[-1][0] - th[-2][0])
     TAIL = 0.2  # past 105 the ground slope x TAIL: the net thrust at 11 km then reaches Felis' 32 kN at the take-off regime (full slope gave 40 kN)
     for n1x in (105.0, 110.0, 115.0):  # corrected N1 reaches 114 at 11 km, M 0.8 (actual 104.9 / sqrt(theta_t 0.8486)): a table that ends at 105 made the thrust flat
@@ -120,7 +119,7 @@ def main():
     w("use_old_fuelflow_simvar = 0")
     w("fuel_flow_gain = 0                   ; SDK: no longer used, must be present with 0")
     w(f"static_thrust = {static_thrust}                ; takeoff {to_kgf:g} kgf (engine_gauges.lua XP11 high_table_start 'TO - 10500 kgs')")
-    w("reverser_available = 1.35              ; D-30KU clamshell bucket efficiency (~50.6% gross thrust at full nozzle)")
+    w("reverser_available = 1.65              ; D-30KU clamshell bucket efficiency (~61.9% gross thrust at full nozzle on engines 1 & 3)")
     w("rated_N2_rpm = 11500                 ; no source: only the RPM SimVars use it; the bridge reads N2 in percent")
     w(f"; idle / takeoff: X-Plane sim N2 and N1 of Felis' ground tables (engine_gauges.lua XP11 high_gnd_table / low_gnd_table)")
     w(f"low_idle_n2 = {n2_idle:g}")
@@ -134,7 +133,7 @@ def main():
     w("use_corrected_N2_from_FF_table = 0")
     w("; N2 -> N1: Felis' X-Plane pairs, ground and 11 km merged (engine_gauges.lua XP11 tables); below idle a straight line")
     w(f"n2_to_n1_table = {n2n1}")
-    w("; thrust multiplier vs corrected N1: ground thrust of each Felis regime / takeoff (IDLE 940 ... TO 10500 kgf) at its")
+    w("; thrust multiplier vs corrected N1: ground idle 420 kgf (0.040) with N1 50 taxi knee (0.145), then Felis regimes (0.42 ... TO 10500 kgf).")
     w(";   X-Plane sim N1. Columns Mach 0, 0.8, 0.9: the Mach 0.8 column is the ground column x %g so the net thrust at 11 km," % MACH08_FACTOR)
     w(";   M 0.8 is ~27 kN near full N1 (Perm Motors D-30KU cruise 2750 kgf; tools/jet_static.py).")
     w(f"n1_and_mach_on_thrust_table = {thr}")

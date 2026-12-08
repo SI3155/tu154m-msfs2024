@@ -621,7 +621,7 @@ function tu154ChartsApp(efb, host) {
         mapCtx.fill();
         mapCtx.stroke();
         // Label with subtle dark pill for legibility over satellite/topo
-        var lbl = w.ident + (isFaf ? " (FAF)" : "");
+        var lbl = w.ident;
         mapCtx.font = "700 12px TU154EFB, Tahoma, sans-serif";
         var tw = mapCtx.measureText(lbl).width;
         mapCtx.fillStyle = "rgba(8,14,20,0.72)";

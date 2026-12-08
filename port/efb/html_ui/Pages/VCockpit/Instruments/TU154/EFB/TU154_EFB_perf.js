@@ -93,7 +93,7 @@ function tu154PerfApp(efb, host) {
             '<div class="w2k-kv"><span class="k">' + t.flaps + ' 15°</span><span class="v" id="pfL15">--</span></div>' +
             '<div class="w2k-kv"><span class="k">' + t.flaps + ' 28°</span><span class="v" id="pfL28">--</span></div>' +
             '<div class="w2k-kv"><span class="k">' + t.flaps + ' 36°</span><span class="v" id="pfL36">--</span></div>' +
-            '<div class="w2k-kv"><span class="k">' + t.flaps + ' 45° (Vref)</span><span class="v ok" id="pfL45">--</span></div>' +
+            '<div class="w2k-kv"><span class="k">' + t.flaps + ' 45°</span><span class="v ok" id="pfL45">--</span></div>' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -111,7 +111,7 @@ function tu154PerfApp(efb, host) {
           '<div class="bevel-in w2k-readout" style="margin-top:auto">' +
             '<div style="font-weight:700;margin-bottom:4px">' + t.quickRef + '</div>' +
             '<div class="w2k-kv"><span class="k">Flaps 15/28/36/45</span><span class="v">420/360/330/300 km/h</span></div>' +
-            '<div class="w2k-kv"><span class="k">Gear Vle / Vmo / Mmo</span><span class="v">400 / 600 km/h / M0.88</span></div>' +
+            '<div class="w2k-kv"><span class="k">Vle / Vmo / Mmo</span><span class="v">400 / 600 km/h / M0.88</span></div>' +
             '<div class="w2k-kv"><span class="k">1013.25 hPa</span><span class="v">760.0 mmHg / 29.92 inHg</span></div>' +
           '</div>' +
         '</div>' +

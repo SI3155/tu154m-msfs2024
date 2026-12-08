@@ -7,15 +7,15 @@ function tu154ChecklistApp(efb, host) {
       id: 1, side: 0, doneVal: 0,
       en: "1. Before Start", ru: "1. Перед запуском",
       items: [
-        { f: 1, role: "FE",  en: "Voice Recorder (MARS)", ru: "Магнитофон (МАРС)", chk: "mars" },
-        { f: 2, role: "FE",  en: "Rod, Plugs, Keys (Covers/Chocks)", ru: "Штанга, заглушки, ключи", chk: "covers" },
+        { f: 1, role: "FE",  en: "MARS Voice Recorder", ru: "Магнитофон МАРС", chk: "mars" },
+        { f: 2, role: "FE",  en: "Gear Pins, Covers & Chocks", ru: "Штанга, заглушки, ключи", chk: "covers" },
         { f: 3, role: "FE",  en: "Doors & Hatches", ru: "Двери, люки", chk: "doors" },
-        { f: 4, role: "FE",  en: "Flgt Rec (MSRP), TAWS, R/Alt 1", ru: "МСРП, ССОС, РВ #1", chk: "msrp" },
+        { f: 4, role: "FE",  en: "MSRP, TAWS, Radio Alt 1", ru: "МСРП, ССОС, РВ #1", chk: "msrp" },
         { f: 5, role: "FE",  en: "Fuel & Pumps", ru: "Топливо, насосы", chk: "pumps" },
         { f: 6, role: "FE",  en: "Hydr. Press, Brakes, Accum", ru: "Давл. г/сист., тормоза, г/аккум.", chk: "brake" },
-        { f: 7, role: "CPT", en: "Trim Positions (Neutral)", ru: "Триммирование (нейтрально)" },
-        { f: 8, role: "NAV", en: "Takeoff Data (V1/VR/V2)", ru: "Взлётные данные (V1/VR/V2)" },
-        { f: 9, role: "CPT", en: "Stabilizer Setting (CG)", ru: "Задатчик стабилизатора" }
+        { f: 7, role: "CPT", en: "Trim", ru: "Триммирование" },
+        { f: 8, role: "NAV", en: "Takeoff Data", ru: "Взлётные данные" },
+        { f: 9, role: "CPT", en: "Stabilizer Setting", ru: "Задатчик стабилизатора" }
       ]
     },
     {
@@ -23,14 +23,14 @@ function tu154ChecklistApp(efb, host) {
       en: "2. Before Taxi", ru: "2. Перед выруливанием",
       items: [
         { f: 11, role: "FE",  en: "Electrical System & Users", ru: "Электросистемы, потребители" },
-        { f: 12, role: "FE",  en: "Air Pressurization (SRD)", ru: "СРД, командный прибор" },
-        { f: 13, role: "NAV", en: "Navigation Complex (NVU/UNS)", ru: "Навигационный комплекс" },
+        { f: 12, role: "FE",  en: "SRD & Pressurization", ru: "СРД, командный прибор" },
+        { f: 13, role: "NAV", en: "Navigation System", ru: "Навигационный комплекс" },
         { f: 14, role: "NAV", en: "Kurs-MP & ADF", ru: "Курс-МП, АРК" },
-        { f: 15, role: "COP", en: "Transponder (Squawk)", ru: "Опознавание (ответчик)" },
+        { f: 15, role: "COP", en: "Transponder", ru: "Опознавание" },
         { f: 16, role: "FE",  en: "Boosters & Limiters", ru: "Бустера, загружатели" },
-        { f: 17, role: "CPT", en: "Artificial Horizons (AGB/PKP)", ru: "Авиагоризонты" },
-        { f: 18, role: "NAV", en: "Compass System (TKS)", ru: "ТКС (курсовая система)" },
-        { f: 19, role: "CPT", en: "Autopilot / FD (ABSU)", ru: "АБСУ" },
+        { f: 17, role: "CPT", en: "Artificial Horizons", ru: "Авиагоризонты" },
+        { f: 18, role: "NAV", en: "TKS Compass System", ru: "ТКС" },
+        { f: 19, role: "CPT", en: "ABSU", ru: "АБСУ" },
         { f: 20, role: "FE",  en: "Anti-Icers", ru: "Противообледенители" }
       ]
     },
@@ -40,18 +40,18 @@ function tu154ChecklistApp(efb, host) {
       items: [
         { f: 1, role: "CPT", en: "Brakes Check", ru: "Тормоза" },
         { f: 2, role: "FE",  en: "Anti-Icers", ru: "Противообледенители" },
-        { f: 3, role: "CPT", en: "Turn Indicator (EUP)", ru: "ЭУП" }
+        { f: 3, role: "CPT", en: "Turn Indicator", ru: "ЭУП" }
       ]
     },
     {
       id: 4, side: 0, doneVal: 1,
       en: "4. Before Line-Up", ru: "4. На предварительном",
       items: [
-        { f: 4,  role: "CPT", en: "Altimeters (QNH / QFE)", ru: "Высотомеры" },
-        { f: 5,  role: "CPT", en: "Flaps & Slats (15° / 28°)", ru: "Механизация крыла" },
+        { f: 4,  role: "CPT", en: "Altimeters", ru: "Высотомеры" },
+        { f: 5,  role: "CPT", en: "Flaps & Slats", ru: "Механизация крыла" },
         { f: 6,  role: "CPT", en: "Stabilizer Position", ru: "Стабилизатор" },
         { f: 7,  role: "FE",  en: "Rudder & Elev Limiters", ru: "Загружатели РВ, РН" },
-        { f: 8,  role: "CPT", en: "Spoilers (Retracted / Armed)", ru: "Интерцепторы" },
+        { f: 8,  role: "CPT", en: "Spoilers", ru: "Интерцепторы" },
         { f: 9,  role: "CPT", en: "Artificial Horizons", ru: "Авиагоризонты" },
         { f: 10, role: "CPT", en: "Cockpit Windows Closed", ru: "Форточки закрыты", chk: "windows" },
         { f: 11, role: "CPT", en: "Flight Controls Free & Full", ru: "Рули, элероны" },
@@ -70,8 +70,8 @@ function tu154ChecklistApp(efb, host) {
       en: "6. Top of Descent", ru: "6. Перед снижением",
       items: [
         { f: 8,  role: "NAV", en: "Approach Charts Briefed", ru: "Схема захода" },
-        { f: 9,  role: "CPT", en: "Landing Data (Weight / Vref)", ru: "Посадочные данные" },
-        { f: 10, role: "NAV", en: "Compass System (TKS)", ru: "ТКС" },
+        { f: 9,  role: "CPT", en: "Landing Data", ru: "Посадочные данные" },
+        { f: 10, role: "NAV", en: "TKS Compass System", ru: "ТКС" },
         { f: 11, role: "CPT", en: "Radio Altimeter DH Set", ru: "РВ задатчик" },
         { f: 12, role: "FE",  en: "Fuel Quantity Checked", ru: "Количество топлива" }
       ]
@@ -80,11 +80,11 @@ function tu154ChecklistApp(efb, host) {
       id: 7, side: 1, doneVal: 0,
       en: "7. After Trans. Level", ru: "7. После давл. аэродрома",
       items: [
-        { f: 15, role: "CPT", en: "Altimeters (QFE / QNH)", ru: "Высотомеры" },
-        { f: 16, role: "NAV", en: "Nav System ILS (Kurs-MP)", ru: "Курс-МП (СП, ILS)" },
-        { f: 17, role: "CPT", en: "Landing Course on HSI (PNP)", ru: "Посад. курс на ПНП" },
-        { f: 18, role: "NAV", en: "ADF Tuned (ARK)", ru: "АРК" },
-        { f: 19, role: "CPT", en: "AP Console (PN-5 / PN-6)", ru: "ПН-5, ПН-6" }
+        { f: 15, role: "CPT", en: "Altimeters", ru: "Высотомеры" },
+        { f: 16, role: "NAV", en: "Kurs-MP", ru: "Курс-МП" },
+        { f: 17, role: "CPT", en: "Landing Course on HSI", ru: "Посад. курс на ПНП" },
+        { f: 18, role: "NAV", en: "ADF", ru: "АРК" },
+        { f: 19, role: "CPT", en: "PN-5, PN-6", ru: "ПН-5, ПН-6" }
       ]
     },
     {
@@ -98,9 +98,9 @@ function tu154ChecklistApp(efb, host) {
     },
     {
       id: 9, side: 1, doneVal: 1,
-      en: "9. Final (ILS Estab.)", ru: "9. До пролёта ДПРМ",
+      en: "9. Final Approach", ru: "9. До пролёта ДПРМ",
       items: [
-        { f: 10, role: "CPT", en: "Flaps & Slats (Landing)", ru: "Механизация крыла" },
+        { f: 10, role: "CPT", en: "Flaps & Slats", ru: "Механизация крыла" },
         { f: 11, role: "CPT", en: "Stabilizer Position", ru: "Стабилизатор" },
         { f: 12, role: "CPT", en: "Landing Gear Down & 3 Green", ru: "Шасси выпущены" },
         { f: 13, role: "FE",  en: "Rudder & Elev Limiters", ru: "Загружатели РВ, РН" },
@@ -245,7 +245,7 @@ function tu154ChecklistApp(efb, host) {
       })(sBtns[b]);
     }
     q("clItemsTitle").textContent = (isRu ? s.ru : s.en) + " - " + (s.side === 0 ? t.sideTo : t.sideLdg);
-    q("clSideNote").textContent = (s.side === 0 ? t.sideTo : t.sideLdg) + " (side=" + s.side + ")";
+    q("clSideNote").textContent = s.side === 0 ? t.sideTo : t.sideLdg;
     // Render checklist rows with mechanical fishka slider & live hold reason
     var wrap = q("clItemsWrap");
     var doneTotal = 0;
