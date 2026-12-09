@@ -2,6 +2,11 @@
 
 Community-maintained native MSFS 2024 port of the Felis Tupolev Tu-154M (Community Edition).
 
+## Highlights
+
+- **Virtual Flight Engineer**: 11-phase automated flight engineer handling Cold & Dark power-up, RLE tests, APU and 3-engine start, pressurization, fuel, anti-ice, and shutdown, while always yielding to manual pilot input.
+- **NVU Auto-Calculator & Route Import**: Imports SimBrief and MSFS flight plans, automatically computes orthodromic ZPU courses and leg distances, loads NVU Channels 1 and 2, and advances waypoints—with switchable Classic NVU, UNS-1 FMS, and GNS430 in the EFB.
+
 ## License
 
 This project is licensed under the GNU General Public License v3.0 (see `LICENSE`), in accordance with the upstream Felis Tu-154M Community Edition GPL-3 release.
