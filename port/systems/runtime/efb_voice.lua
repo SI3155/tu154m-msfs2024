@@ -312,6 +312,8 @@ return function(R)
     local key = normPath(relPath)
     return key and BY_PATH[key] or nil
   end
+  -- a cockpit click that does not come from a Felis playSample (azs.lua: circuit breakers)
+  function api.click(lv) fireClick(lv) end
   function api.clear()
     crewCh.q = {}
     warnCh.q = {}

@@ -50,14 +50,38 @@ function mipChain(image) {
     const inv = 1 / (xs * ys);
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        for (let k = 0; k < c; k++) {
-          let sum = 0;
+        if (c === 4) {
+          let sumR = 0, sumG = 0, sumB = 0, sumA = 0;
+          let rawR = 0, rawG = 0, rawB = 0;
           for (let j = 0; j < ys; j++) {
             for (let i = 0; i < xs; i++) {
-              sum += top.data[((y * ys + j) * top.w + x * xs + i) * c + k];
+              const p = ((y * ys + j) * top.w + x * xs + i) * 4;
+              const r = top.data[p], g = top.data[p + 1], b = top.data[p + 2], a = top.data[p + 3];
+              rawR += r; rawG += g; rawB += b;
+              sumR += r * a; sumG += g * a; sumB += b * a; sumA += a;
             }
           }
-          data[(y * w + x) * c + k] = sum * inv;
+          const dst = (y * w + x) * 4;
+          if (sumA > 0) {
+            data[dst] = sumR / sumA;
+            data[dst + 1] = sumG / sumA;
+            data[dst + 2] = sumB / sumA;
+          } else {
+            data[dst] = rawR * inv;
+            data[dst + 1] = rawG * inv;
+            data[dst + 2] = rawB * inv;
+          }
+          data[dst + 3] = sumA * inv;
+        } else {
+          for (let k = 0; k < c; k++) {
+            let sum = 0;
+            for (let j = 0; j < ys; j++) {
+              for (let i = 0; i < xs; i++) {
+                sum += top.data[((y * ys + j) * top.w + x * xs + i) * c + k];
+              }
+            }
+            data[(y * w + x) * c + k] = sum * inv;
+          }
         }
       }
     }
@@ -214,14 +238,25 @@ function compress(level, vk) {
     for (let bx = 0; bx < bw; bx++) {
       const at = (by * bw + bx) * BYTES_PER_BLOCK[vk];
       if (vk === BC3) {
+        let sumR = 0, sumG = 0, sumB = 0, sumA = 0, hasZero = false;
         for (let j = 0; j < 4; j++) {
           const yy = Math.min(by * 4 + j, h - 1);
           for (let i = 0; i < 4; i++) {
             const xx = Math.min(bx * 4 + i, w - 1);
             const idx = (yy * w + xx) * c;
             const p = j * 4 + i;
-            px[p * 3] = d[idx]; px[p * 3 + 1] = d[idx + 1]; px[p * 3 + 2] = d[idx + 2];
-            ch0[p] = c > 3 ? d[idx + 3] : 255;
+            const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+            const a = c > 3 ? d[idx + 3] : 255;
+            px[p * 3] = r; px[p * 3 + 1] = g; px[p * 3 + 2] = b;
+            ch0[p] = a;
+            if (a > 0) { sumR += r * a; sumG += g * a; sumB += b * a; sumA += a; }
+            else hasZero = true;
+          }
+        }
+        if (hasZero && sumA > 0) {
+          const mr = sumR / sumA, mg = sumG / sumA, mb = sumB / sumA;
+          for (let p = 0; p < 16; p++) {
+            if (ch0[p] <= 0) { px[p * 3] = mr; px[p * 3 + 1] = mg; px[p * 3 + 2] = mb; }
           }
         }
         bc4UnsignedBlock(ch0, out, at);

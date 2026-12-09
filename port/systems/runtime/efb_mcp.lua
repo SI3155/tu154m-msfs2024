@@ -115,7 +115,8 @@ return function(R)
       if get('sim/custom/switchers/ovhd/vbe_1_on') >= 0.5 and get('sim/custom/elec/bus27_volt_left') > 13 then
         return get('sim/custom/gauges/alt/vbe_alt_left') * 3.2808399
       end
-      if get('sim/custom/switchers/ovhd/uvid_on') >= 0.5 and get('sim/custom/elec/bus27_volt_left') > 13 and get('sim/custom/elec/bus115_1_volt') > 110 then
+      if get('sim/custom/switchers/ovhd/uvid_on') >= 0.5 and get('sim/custom/elec/bus27_volt_left') > 13 and get('sim/custom/elec/bus115_1_volt') > 110
+        and not (R.AZS and R.AZS.open.L_r08_c11) then  -- UVID breaker open: its counter is frozen (azs.lua)
         return get('sim/custom/gauges/alt/uvid_feet_counter')
       end
       local vd = get('sim/custom/gauges/alt/vd15_alt_left')
@@ -161,7 +162,17 @@ return function(R)
     put('sim/custom/switchers/console/absu_nav_on', 0, 1)
     put('sim/custom/switchers/console/absu_needles_on', 0, 1)
     local navSel = get('sim/custom/switchers/nav_select')
-    if navSel >= 0.5 then
+    -- UNS-1 fitted: the NVU button follows the НВУ/СНС selector (UNS-1 or GNS430); the fixed absu_mode checks that source, so no NVU power-on here
+    if get('sim/custom/port/uns_on') >= 0.5 then
+      local ok
+      if navSel >= 0.5 then
+        ok = get('sim/custom/anim/show_gns') >= 0.5 and get('sim/custom/SC/GNS430_flag') < 0.5
+          or get('sim/custom/anim/show_gns') < 0.5 and get('sim/custom/kln90/kln_flag') >= 0.5
+      else
+        ok = get('sim/custom/port/uns_valid') >= 0.5
+      end
+      if ok then pulse('sim/custom/buttons/console/absu_nvu'); return end
+    elseif navSel >= 0.5 then
       if get('sim/custom/nvu/nvu_mode') < 1 then
         put('sim/custom/switchers/console/nvu_power_on', 0, 1)
         put('sim/custom/nvu/nvu_mode', 0, 1)
@@ -170,8 +181,7 @@ return function(R)
         pulse('sim/custom/buttons/console/absu_nvu')
       end
       return
-    end
-    if get('sim/custom/nvu/nvu_mode') >= 1 then
+    elseif get('sim/custom/nvu/nvu_mode') >= 1 then
       pulse('sim/custom/buttons/console/absu_nvu')
       return
     end

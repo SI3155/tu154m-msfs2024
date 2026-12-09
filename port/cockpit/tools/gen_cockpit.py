@@ -260,7 +260,10 @@ def click_writes(m):
 def switch_lag(manips, tracks, nodes):
     # per dataref: the s per value unit of its switch travel, for the datarefs that only discrete clicks write (no drag, no hold, no continuous knob) and whose tracks show no gauge part.
     wr = collections.defaultdict(list)
+    tri_dirs = collections.defaultdict(set)
     for m in manips:
+        if m["type"] in ("toggle", "push") and m.get("cursor") in ("up", "down", "left", "right") and m.get("dref1"):
+            tri_dirs[m["dref1"]].add(m["cursor"])
         for d, pos, st, disc in click_writes(m):
             wr[d].append((pos, st, disc))
     tr_of = collections.defaultdict(list)
@@ -270,6 +273,9 @@ def switch_lag(manips, tracks, nodes):
     dref_lag, track_lag = {}, {}
     for d, ws in wr.items():
         if not tr_of.get(d):
+            continue
+        if tri_dirs.get(d) in ({"up", "left", "right"}, {"down", "left", "right"}):
+            rep["3-way T-switch (Lag 0 kept: non-linear 1D pose track)"] += 1
             continue
         if not all(disc for _, _, disc in ws):
             rep["continuous (drag, hold or knob > %d positions)" % SELECTOR_MAX] += 1
@@ -1374,42 +1380,32 @@ def main():
             r, tg = tri["r"], tri["tg"]
             to = lambda x: f"{g(x)} {SET(lv)}"
             vert = "up" if "up" in tg else "down"
-            act = {}
-            for d_ in ("up", "down", "left", "right"):
-                if d_ in tg:
-                    t_ = tg[d_][0]
-                    act[d_] = f"{near(lv, r)} if{{ {to(t_)} }} els{{ {near(lv, t_)} ! if{{ {to(r)} }} }}"
-                else:  # the side with no position: back to rest
-                    act[d_] = to(r)
-            order = [tg[d_][0] for d_ in ("left", vert, "right") if not tg[d_][1]]  # latched positions, wheel order
-            seq = [r] + order
-            wu = " ".join(f"{near(lv, a_)} if{{ {to(b_)} quit }}" for a_, b_ in zip(seq, seq[1:])) if order else None
-            wd = " ".join(f"{near(lv, b_)} if{{ {to(a_)} quit }}" for a_, b_ in zip(seq, seq[1:])) if order else None
-            rel = " ".join(f"{near(lv, t_)} if{{ {to(r)} }}" for t_, mm in tg.values() if mm) or None
-            lk = dict(code=lock_tri_code(act, wu, wd, rel, hs[0]["guard"]), flags="Lock+Unlock+LeftDrag+WheelUp+WheelDown",
-                      cursor="Grab", axis="Any", cls="step", gate_s=0.0,
-                      group=" | ".join(f"{d_} {g(tg[d_][0])}" + (" (spring)" if tg[d_][1] else "") for d_ in ("left", vert, "right")) + f" | rest {g(r)}")
-            dv = {"up": (0.0, 0.01), "down": (0.0, -0.01), "left": (-0.01, 0.0), "right": (0.01, 0.0)}
-            drag = lambda d_: [["Lock", 0.0, 0.0, 0.0], ["LeftDrag", dv[d_][0], dv[d_][1], 0.016]]
+            cyc = [r] + sorted(t_ for t_, _ in tg.values())
+            def cyc_step(seq):
+                code = to(seq[0])
+                for a_, b_ in reversed(list(zip(seq[:-1], seq[1:]))):
+                    code = f"{near(lv, a_)} if{{ {to(b_)} }} els{{ {code} }}"
+                return code
+            inc = cyc_step(cyc)
+            dec = cyc_step(list(reversed(cyc)))
+            lk = dict(code=lock_step_code("X", inc, dec, inc, dec, None, hs[0]["guard"], gate=None),
+                      flags="Lock+Unlock+LeftDrag+WheelUp+WheelDown",
+                      cursor="Grab", axis="X", cls="step", gate_s=0.0,
+                      group="cycle " + " -> ".join(g(v) for v in cyc))
             tv = []
-            for d_, (t_, mm) in tg.items():
-                tv.append(dict(set={lv: r}, steps=drag(d_), expect={lv: t_}))
-                tv.append(dict(set={lv: t_}, steps=drag({"up": "down", "down": "up", "left": "right", "right": "left"}[d_]), expect={lv: r}))
-                if mm:
-                    tv.append(dict(set={lv: r}, steps=drag(d_) + [["Unlock", 0, 0, 0.3]], expect={lv: r}))
-                else:
-                    tv.append(dict(set={lv: t_}, steps=drag(d_), expect={lv: t_}))
-            tv.append(dict(set={lv: r}, steps=drag("down" if vert == "up" else "up"), expect={lv: r}))
-            for a_, b_ in zip(seq, seq[1:]):
+            for a_, b_ in zip(cyc, cyc[1:] + cyc[:1]):
                 tv.append(dict(set={lv: a_}, steps=[["WheelUp", 0, 0, 0]], expect={lv: b_}))
                 tv.append(dict(set={lv: b_}, steps=[["WheelDown", 0, 0, 0]], expect={lv: a_}))
+                tv.append(dict(set={lv: a_}, steps=drag_steps("X", [(0.01, 0.016)]), expect={lv: b_}))
+                tv.append(dict(set={lv: b_}, steps=drag_steps("X", [(-0.01, 0.016)]), expect={lv: a_}))
+            tv.append(dict(set={lv: cyc[0]}, steps=drag_steps("X", [(0.01, 0.016), (0.02, 0.2)]) + [["Unlock", 0, 0, 0.3]], expect={lv: cyc[2]}))
             for h in hs:
                 for i in h["idx"]:
                     xml_mouse[i]["lock"] = lk
                     xml_mouse[i]["grp"] = (lv, hl)
                 if h["test"] is not None:
                     h["test"].update(lock_code=lk["code"], lock_flags=lk["flags"], lock_tests=tv)
-            grp_info[(lv, hl)] = dict(tri=True, hs={h["dir"]: h for h in hs}, vert=vert)
+            grp_info[(lv, hl)] = dict(tri=True, hs={h["dir"]: h for h in hs}, vert=vert, cyc=cyc, inc=inc, dec=dec)
         elif spec:
             n_grouped += 1
             r, tp, tn, mp, mn, axis = spec["r"], spec["tp"], spec["tn"], spec["mp"], spec["mn"], spec["axis"]
@@ -1798,20 +1794,20 @@ def place_rects(xml_mouse, tests, nodes, files, grp_info, vis_chain):
             continue
         gi = grp_info[key[1:]]
         if gi.get("tri"):
-            hsd, vert = gi["hs"], gi["vert"]
+            hsd, vert, cyc, inc, dec = gi["hs"], gi["vert"], gi["cyc"], gi["inc"], gi["dec"]
             xp = next(y for y in xs if y["line"] == hsd[vert]["line"])
-            # click model: the cursor's sector of the rect picks the X-Plane half (vertical side when |Y| > |X|)
-            vcmp = "(M:RelativeY) abs (M:RelativeX) abs > (M:RelativeY) 0 " + (">" if vert == "up" else "<") + " and"
-            cb = (f"{PRESS} {ev('WheelUp')} or {ev('WheelDown')} or if{{ (O:CK_DN) ! if{{ {vcmp} if{{ 1 }} els{{ (M:RelativeX) 0 < if{{ 2 }} els{{ 3 }} }} (>O:CK_HF) }} }} "
-                  f"(O:CK_HF) 1 == if{{ {hsd[vert]['cb']} }} els{{ (O:CK_HF) 2 == if{{ {hsd['left']['cb']} }} els{{ {hsd['right']['cb']} }} }}")
-            flags = []
-            for y in xs:
-                for f in y["flags"].split("+"):
-                    if f not in flags:
-                        flags.append(f)
-            x = dict(xp, node=V, highlight=V, cb=cb, flags="+".join(flags), cursor=dict(Cursor="Hand"), moved=True, why="",
+            guard = hsd[vert]["guard"]
+            rel_dn = f"{RELEASE} if{{ 0 (>O:CK_DN) quit }}"
+            cb = " ".join(p for p in (
+                rel_dn,
+                guard,
+                f"{ev('WheelUp')} if{{ {inc} quit }}",
+                f"{ev('WheelDown')} if{{ {dec} quit }}",
+                f"{PRESS} if{{ (O:CK_DN) ! if{{ 1 (>O:CK_DN) {inc} }} quit }}",
+            ) if p)
+            flags = "LeftSingle+LeftRelease+Lock+Unlock+Leave+WheelUp+WheelDown"
+            x = dict(xp, node=V, highlight=V, cb=cb, flags=flags, cursor=dict(Cursor="Hand"), moved=True, why="",
                      hits=[h for y in xs for h in y["hits"]], vis_codes=vis_chain(V), box=[own[V][0].tolist(), own[V][1].tolist()])
-            rel_of = {vert: (0.0, 0.3 if vert == "up" else -0.3), "left": (-0.3, 0.0), "right": (0.3, 0.0)}
             tvs, src = [], None
             for d_, h in hsd.items():
                 tt = h["test"]
@@ -1819,9 +1815,13 @@ def place_rects(xml_mouse, tests, nodes, files, grp_info, vis_chain):
                     continue
                 src = src or tt
                 test_drop.add(id(tt))
-                for tv in tt["tests"]:
-                    tvs.append(dict(tv, rel=rel_of[d_]))
             if src is not None:
+                lv = hsd[vert]["lv"]
+                for a_, b_ in zip(cyc, cyc[1:] + cyc[:1]):
+                    tvs.append(dict(set={lv: a_}, events=["WheelUp"], expect={lv: b_}))
+                    tvs.append(dict(set={lv: b_}, events=["WheelDown"], expect={lv: a_}))
+                    tvs.append(dict(set={lv: a_}, events=["LeftSingle", "LeftRelease"], expect={lv: b_}))
+                    tvs.append(dict(set={lv: a_}, events=["LeftSingle", "Leave"], expect={lv: b_}))
                 T = dict(src, node=V, code=cb, tests=tvs, line=xp["line"])
                 x["test"] = T
                 tests.append(T)

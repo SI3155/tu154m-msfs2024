@@ -149,6 +149,7 @@ for (const [src, dst] of [
   [path.join(RT, 'efb_fe.lua'), 'lua/efb_fe.lua'],
   [path.join(RT, 'efb_voice.lua'), 'lua/efb_voice.lua'],
   [path.join(RT, 'efb_mcp.lua'), 'lua/efb_mcp.lua'],
+  [path.join(RT, 'azs.lua'), 'lua/azs.lua'],
   [path.join(RT, 'voice_manifest.lua'), 'lua/voice_manifest.lua'],
   [path.join(RT, 'keyevents.lua'), 'lua/keyevents.lua'],
   [path.join(RT, 'exports.csv'), 'lua/exports.csv'],
@@ -165,6 +166,7 @@ for (const [src, dst] of [
   [path.join(SYS, 'fixes', 'main_panel', 'taws', 'scr_map_top.lua'), 'fixes/main_panel/taws/scr_map_top.lua'],
   [path.join(SYS, 'fixes', 'main_panel', 'taws', 'scr_map_side.lua'), 'fixes/main_panel/taws/scr_map_side.lua'],
   [path.join(SYS, 'fixes', 'main_panel', 'taws', 'taws_warn_logic.lua'), 'fixes/main_panel/taws/taws_warn_logic.lua'],
+  [path.join(SYS, 'fixes', 'main_panel', 'pnp.lua'), 'fixes/main_panel/pnp.lua'],
 ]) {
   copy(src, path.join(R, dst));
 }

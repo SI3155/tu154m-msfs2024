@@ -58,6 +58,22 @@ defineProperty("bus36_volt_pts250_2", globalPropertyf("sim/custom/elec/bus36_vol
 defineProperty("absu_power_cc", globalPropertyf("sim/custom/absu_power_cc"))  -- потребление тока АБСУ
 -- other sources
 defineProperty("nvu_mode", globalPropertyi("sim/custom/nvu/nvu_mode"))  -- режим НВУ.
+-- tu154 fix: UNS-1 in place of the NVU
+local port_nav = {
+	uns_on = globalPropertyi("sim/custom/port/uns_on"),
+	uns_valid = globalPropertyi("sim/custom/port/uns_valid"),
+	nav_select = globalPropertyi("sim/custom/switchers/nav_select"),
+	show_gns = globalPropertyi("sim/custom/anim/show_gns"),
+	gns_flag = globalPropertyi("sim/custom/SC/GNS430_flag"),
+	kln_flag = globalPropertyi("sim/custom/kln90/kln_flag"),
+}
+-- NVU button / hold source check.
+local function nvu_source_ok()
+	if get(port_nav.uns_on) ~= 1 then return get(nvu_mode) >= 1 end
+	if get(port_nav.nav_select) == 0 then return get(port_nav.uns_valid) == 1 end
+	if get(port_nav.show_gns) == 1 then return get(port_nav.gns_flag) == 0 end
+	return get(port_nav.kln_flag) == 1
+end
 defineProperty("freq_1", globalPropertyf("sim/cockpit2/radios/actuators/nav1_frequency_hz"))  -- set the frequency
 defineProperty("freq_2", globalPropertyf("sim/cockpit2/radios/actuators/nav2_frequency_hz"))  -- set the frequency
 defineProperty("nav_cs_flag_1", globalPropertyi("sim/custom/radio/nav1_cs_flag"))
@@ -272,7 +288,7 @@ if MASTER then
 		if roll_submode == 0 then roll_submode = 1 end
 		if get(absu_zk) == 1 and roll_mode_main == 2 then  -- ZK mode
 			roll_submode = 2
-		elseif get(absu_nvu) == 1 and get(nvu_mode) >= 1 and not land_prep then  -- NVU mode
+		elseif get(absu_nvu) == 1 and nvu_source_ok() and not land_prep then
 			roll_submode = 3
 		elseif get(absu_az1) == 1 and nav_prep and not land_prep then  -- AZ mode. works only with VOR freq.
 			roll_submode = 4
@@ -296,7 +312,9 @@ if MASTER then
 		roll_submode = 0
 	end
 	-- reset cases for ROLL modes
-	if roll_submode == 4 and roll_mode_main == 2 and (isILS(get(freq_1)) or get(nav_cs_flag_1) == 1) then
+	if roll_submode == 3 and not nvu_source_ok() then  -- NVU / UNS / GNS source lost (tu154 fix)
+		roll_submode = 1
+	elseif roll_submode == 4 and roll_mode_main == 2 and (isILS(get(freq_1)) or get(nav_cs_flag_1) == 1) then
 		roll_submode = 1
 	elseif roll_submode == 5 and roll_mode_main == 2 and (isILS(get(freq_2)) or get(nav_cs_flag_2) == 1) then
 		roll_submode = 1

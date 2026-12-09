@@ -34,9 +34,7 @@ GROUP_A_SUBSURF = {
     "CK_DT_controlls_brake_R_b0012",
     "CK_DT_controlls_brake_L_b0015",
 }
-# Group B: architectural shell & window frames -> zero-boundary-displacement interior sharp micro-bevel + weighted normals
 GROUP_B_BEVEL = {
-    "CKS_C2",
     "CKS_WI",
     "CKS_WIR",
     "CK_WI_anim_cockpit_window_left_b0001",

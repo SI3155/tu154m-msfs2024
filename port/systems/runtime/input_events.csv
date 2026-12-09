@@ -137,7 +137,7 @@ SPOILERS_TOGGLE,1,speedbrake lever
 SPOILERS_INC,1,speedbrake lever
 SPOILERS_DEC,1,speedbrake lever
 FLAPS_SET,1,flap lever 0..16383
-GEAR_SET,1,gear lever up / down
+GEAR_SET,0,gear lever up / down (unmasked so own K:GEAR_SET drives MSFS gear)
 PARKING_BRAKE_SET,0,parking brake set
 AXIS_STEERING_SET,1,tiller -> Felis tiller axis
 STEERING_INC,1,swallowed

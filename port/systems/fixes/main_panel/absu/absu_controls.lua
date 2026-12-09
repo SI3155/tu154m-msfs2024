@@ -20,8 +20,10 @@ local port_u = {
 	mcp_on = globalPropertyi("sim/custom/port/mcp_pitch_on"),
 	mcp_cmd = globalPropertyf("sim/custom/port/mcp_pitch_cmd"),
 	h_stab = globalPropertyf("sim/custom/port/mcp_h_stab_m"),
-	gns_flag = globalPropertyi("sim/custom/SC/GNS430_flag"),
-	gps_pz = 0,
+	uns_on = globalPropertyi("sim/custom/port/uns_on"),  -- tu154 fix: UNS-1 in place of the NVU
+	uns_dtk = globalPropertyf("sim/custom/port/uns_dtk"),
+	uns_xtk = globalPropertyf("sim/custom/port/uns_xtk"),
+	gps_pz = 0, nav_src = 0,
 	v_trim = 0, v_dot = 0, v_cmd = 0,
 	m_trim = 0, m_dot = 0, m_cmd = 0,
 	h_trim = 0, h_dot = 0, h_cmd = 0,
@@ -274,7 +276,7 @@ function update()
 	passed = get(frame_time)
 	set(port_u.pitch_ok, 0)  -- tu154 fix: set again by the holders when they run this frame
 	set(port_u.roll_ok, 0)
-	if get(roll_sub_mode) ~= 3 then port_u.gps_pz = 0 end
+	if get(roll_sub_mode) ~= 3 then port_u.gps_pz = 0; port_u.nav_src = 0 end
 	MASTER = get(ismaster) ~= 1
 	local secondNav = get(absu_use_second_nav) == 1
 	local roll_mode = get(roll_main_mode)  -- 0 - выкл, 1 - штурвальный - 2 - стаб
@@ -584,16 +586,27 @@ function update()
 			local kln_mode = get(nav_select) == 1
 			local KZ = 0.02  -- deg roll / m
 			local KPZ = 0.6  -- deg roll / m/s
+			-- tu154 fix: UNS-1 source on the NVU position; smoothed like the GPS source below
+			local uns_src = not kln_mode and get(port_u.uns_on) == 1
+			local gns_src = get(show_gns) == 1 and get(show_RXP) == 0 and kln_mode
+			local cur_src = uns_src and 1 or (gns_src and 2 or (kln_mode and 3 or 4))
+			local src_changed = cur_src ~= port_u.nav_src
+			if uns_src then
+				nvu_course = get(port_u.uns_dtk)
+				local Z = -get(port_u.uns_xtk) * 1.852
+				if src_changed then gps_Z_smooth = Z else gps_Z_smooth = gps_Z_smooth - (gps_Z_smooth - Z) * passed end
+				nvu_z = gps_Z_smooth
+			end
 			-- KLN source
 			if kln_mode then
 				nvu_course = get(kln_course)
 				nvu_z = -get(kln_dev) * 1.852
 			end
-			-- GNS430 / UNS-1 GPS source
-			if (get(show_gns) == 1 or get(port_u.gns_flag) == 0) and get(show_RXP) == 0 and kln_mode then
+			-- GNS430 source
+			if gns_src then
 				nvu_course = get(GNS430_dtk)
 				local Z = -get(GNS430_dev) * 1.852 * 0.8
-				gps_Z_smooth = gps_Z_smooth - (gps_Z_smooth - Z) * passed
+				if src_changed then gps_Z_smooth = Z else gps_Z_smooth = gps_Z_smooth - (gps_Z_smooth - Z) * passed end
 				nvu_z = gps_Z_smooth
 			end
 			-- RXP source
@@ -610,7 +623,8 @@ function update()
 			elseif side < -side_lim then side = -side_lim end
 			-- PID
 			local PZ = 0
-			local gps_src = (get(show_gns) >= 1 or get(port_u.gns_flag) == 0) and kln_mode
+			if src_changed then nvu_z_last = nvu_z; port_u.gps_pz = 0; port_u.nav_src = cur_src end
+			local gps_src = gns_src or uns_src
 			if not kln_mode or gps_src then  -- NVU or GPS/UNS mode
 				if passed ~= 0 then PZ = (nvu_z - nvu_z_last) / passed end
 				if gps_src and passed > 0 then

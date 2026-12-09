@@ -164,3 +164,7 @@ sim/custom/taws/terr_156,float,1,0,terrain elevation (m)
 sim/custom/taws/terr_157,float,1,0,terrain elevation (m)
 sim/custom/taws/terr_158,float,1,0,terrain elevation (m)
 sim/custom/taws/terr_159,float,1,0,terrain elevation (m)
+sim/custom/port/uns_on,int,1,0,UNS-1 fitted in place of NVU (EFB NVU/UNS setting = UNS); written by bindings_phase1 B.pre
+sim/custom/port/uns_valid,int,1,0,UNS-1 powered (circuit 11 on) and has an active leg (A:GPS IS ACTIVE WAY POINT); the NVU channel valid flag in UNS mode
+sim/custom/port/uns_dtk,float,1,0,UNS-1 desired track (deg magnetic; A:GPS WP DESIRED TRACK from UNS-1's GpsSynchronizer)
+sim/custom/port/uns_xtk,float,1,0,UNS-1 cross track (nm; A:GPS WP CROSS TRK as UNS-1 writes it, + = course to the right)

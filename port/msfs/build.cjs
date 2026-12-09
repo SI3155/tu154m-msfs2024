@@ -35,6 +35,10 @@ const {
   injectCockpitMesh,
 } = require(path.join(ROOT, "port", "msfs", "tools", "inject_cockpit_mesh.cjs"));
 const {
+  injectAzsBreakers,
+  injectAzsBreakersIntoInteriorXml,
+} = require(path.join(ROOT, "port", "msfs", "tools", "inject_azs_breakers.cjs"));
+const {
   injectMcpIntoInteriorGltf,
   injectMcpIntoInteriorXml,
   writeMcpPanelCfg,
@@ -882,6 +886,69 @@ function patchControlSurfaceAnims(gl, bin) {
   gl.buffers[0].byteLength = out.length;
   return { bin: out, patched };
 }
+const WING_REG_DECAL_NODES = [
+  "EX_WI_anim_wing_flx_right_b044",
+  "EX_WI_anim_wing_flx_left_b046",
+];
+function patchWingRegistrationDecals(gl) {
+  const wingMatIdx = gl.materials.findIndex(x => x.name === "TU_WINGS");
+  if (wingMatIdx < 0) throw new Error("patchWingRegistrationDecals: TU_WINGS material missing");
+  const baseTex = gl.materials[wingMatIdx]?.pbrMetallicRoughness?.baseColorTexture;
+  if (!baseTex || baseTex.index === undefined) {
+    throw new Error("patchWingRegistrationDecals: TU_WINGS missing baseColorTexture");
+  }
+  const decalMat = {
+    name: "TU_WINGS_DECAL",
+    pbrMetallicRoughness: {
+      baseColorFactor: [1.0, 1.0, 1.0, 1.0],
+      metallicFactor: 0.0,
+      roughnessFactor: 0.45,
+      baseColorTexture: { index: baseTex.index },
+    },
+    alphaMode: "BLEND",
+    extensions: {
+      ASOBO_material_draw_order: { drawOrderOffset: 8 },
+      ASOBO_material_geometry_decal: {
+        mode: "default",
+        blendSharpnessFactor: 1.0,
+        baseColorBlendFactor: 1.0,
+        metallicBlendFactor: 0.0,
+        roughnessBlendFactor: 0.0,
+        normalBlendFactor: 0.0,
+        emissiveBlendFactor: 0.0,
+        occlusionBlendFactor: 0.0,
+        normalOverrideFactor: 0.0,
+        decalChan0: false,
+        decalChan1: false,
+        decalChan2: true,
+      },
+      ASOBO_material_shadow_options: { noCastShadow: true },
+    },
+  };
+  const decalMatIdx = gl.materials.push(decalMat) - 1;
+  let patchedPrims = 0;
+  for (const name of WING_REG_DECAL_NODES) {
+    const nd = gl.nodes.find(n => n.name === name);
+    if (!nd || nd.mesh === undefined) {
+      throw new Error(`patchWingRegistrationDecals: missing mesh node ${name}`);
+    }
+    const mesh = gl.meshes[nd.mesh];
+    for (const p of mesh.primitives) {
+      if (p.material !== wingMatIdx) {
+        throw new Error(`patchWingRegistrationDecals: unexpected material ${p.material} on ${name}`);
+      }
+      p.material = decalMatIdx;
+      patchedPrims++;
+    }
+  }
+  gl.extensionsUsed = Array.from(new Set([
+    ...(gl.extensionsUsed || []),
+    "ASOBO_material_draw_order",
+    "ASOBO_material_geometry_decal",
+    "ASOBO_material_shadow_options",
+  ])).sort();
+  return { nodes: WING_REG_DECAL_NODES.length, primitives: patchedPrims, materialIndex: decalMatIdx };
+}
 function patchExteriorGltf(srcGltf, srcBin, dstGltf) {
   const gl = JSON.parse(fs.readFileSync(srcGltf, "utf8"));
   const bin0 = fs.readFileSync(srcBin);
@@ -896,12 +963,13 @@ function patchExteriorGltf(srcGltf, srcBin, dstGltf) {
     ASOBO_material_shadow_options: { noCastShadow: true },
   });
   gl.extensionsUsed = Array.from(new Set([...(gl.extensionsUsed || []), "ASOBO_material_glass_v2", "ASOBO_material_shadow_options"]));
+  const wingDecals = patchWingRegistrationDecals(gl);
   const eng2 = splitEng2Fan(gl, bin0);
   const surf = patchControlSurfaceAnims(gl, eng2.bin);
   const smokeMade = addTyreSmokeNodes(gl, surf.bin);
   const lit = litMaterials(gl);
   fs.writeFileSync(dstGltf, JSON.stringify(gl));
-  return { gl, bin: surf.bin, eng2, lit, smokeMade };
+  return { gl, bin: surf.bin, eng2, lit, smokeMade, wingDecals };
 }
 const SCREEN_EMISSIVE = 1000;
 let SCREEN_NODES = [];
@@ -1649,18 +1717,12 @@ function fixCompassClearances(gl, bin) {
   }
   return { ringNodes, cardNodes, accessors: targetAcc.size };
 }
-// UNS-1 screen and settings.
+function renumberVCockpits(cfgPath) {
+  let k = 0;
+  const txt = fs.readFileSync(cfgPath, "utf8").replace(/^\[VCockpit\d+\]/gm, () => `[VCockpit${String(++k).padStart(2, "0")}]`);
+  fs.writeFileSync(cfgPath, txt);
+}
 function writeUnsPanel(panelDir) {
-  fs.appendFileSync(path.join(panelDir, "panel.cfg"), [
-    "",
-    "[VCockpit02]",
-    "size_mm = 630,396",
-    "pixel_size = 630,396",
-    "texture = FPCDU_SCREENS",
-    "background_color = 0,0,0",
-    "htmlgauge00 = NavSystems/WTUns1v2/WTUns1.html, 0, 0, 630, 396",
-    "",
-  ].join("\n"));
   const inst = (name) => [
     "\t<Instrument>",
     `\t\t<Name>${name}</Name>`,
@@ -1676,9 +1738,9 @@ function writeUnsPanel(panelDir) {
     '\t\t\t<LNav index="0"/>',
     "\t\t\t<Sensors>",
     '\t\t\t\t<FuelFlowSensors fuel-system="new" fuel-flow-count="3">',
-    '\t\t\t\t\t<FuelFlowSensor index="1" label="ENG1" fuel-line-index="7"/>',
-    '\t\t\t\t\t<FuelFlowSensor index="2" label="ENG2" fuel-line-index="8"/>',
-    '\t\t\t\t\t<FuelFlowSensor index="3" label="ENG3" fuel-line-index="9"/>',
+    '\t\t\t\t\t<FuelFlowSensor index="1" label="ENG1" fuel-line-index="22"/>',
+    '\t\t\t\t\t<FuelFlowSensor index="2" label="ENG2" fuel-line-index="24"/>',
+    '\t\t\t\t\t<FuelFlowSensor index="3" label="ENG3" fuel-line-index="26"/>',
     "\t\t\t\t</FuelFlowSensors>",
     "\t\t\t\t<NavigationSensors>",
     '\t\t\t\t\t<WaasSensors count="1"/>',
@@ -1970,7 +2032,7 @@ function writeConfigs() {
     "[BRAKES]",
     "parking_brake = 1",
     "auto_brakes = 0",
-    "toe_brakes_scale = 0.60",
+    "toe_brakes_scale = 0.50",
     "differential_braking_scale = 0.50",
     "hydraulic_system_scalar = 1",
     "",
@@ -1984,7 +2046,7 @@ function writeConfigs() {
     "curve.2 = 0.2:0, 0.35:150, 0.8:250",
     "; sim GNS430: CIRCUIT_ID 1, switched by the unit's own logic from AVIONICS_CIRCUIT_ID 31 and its power knob;",
     "; UNS-1: panel.xml CIRCUIT ON:11, its own circuit so the tablet's NVU / UNS-1 setting can switch it off alone.",
-    "; The bridge keeps circuit 2 in step with Felis' GPS power, 11 with UNS-1 enabled, and 31 with show_gns",,
+    "; The bridge keeps circuit 2 in step with Felis' GPS power, 11 with UNS-1 enabled, and 31 with show_gns",
     "circuit.1 = Type:CIRCUIT_GPS:1 #Connections:bus.1 #Power:5, 10, 20.0 #Name:GPS",
     "circuit.2 = Type:CIRCUIT_AVIONICS:1 #Connections:bus.1 #Power:5, 10, 20.0 #Name:avionics",
     "; sim receivers behind Felis' Kurs-MP, ARK-15, VHF and SO-72 (Felis gates its own power): always on, types and",
@@ -2287,7 +2349,7 @@ function writeLayoutAndManifest() {
     export_type: "Community",
     builder: "Microsoft Flight Simulator 2024",
     package_order_hint: "CUSTOM_SIMOBJECTS",
-    package_version: "1.0.2",
+    package_version: "1.0.3",
     minimum_game_version: "1.9.21",
     release_notes: { neutral: { LastUpdate: "", OlderHistory: "" } },
     total_package_size: String(totalBytes).padStart(20, "0"),
@@ -2335,6 +2397,7 @@ async function main() {
   const ckMesh = injectCockpitMesh(ckGl, mcp3d.bin);
   const nvuRep = splitNvuBlock(ckGl, ckMesh.bin);
   const compassClr = fixCompassClearances(ckGl, nvuRep.bin);
+  const azs = injectAzsBreakers(ckGl, nvuRep.bin);
   const ckPbr = injectCockpitPbr(ckGl);
   const extEmis = zeroEmissive(ext.gl, ext.lit, injectGroundIntoExteriorXml(injectAuxIntoExteriorXml(injectGpuIntoExteriorXml(buildExteriorXml(extMeta, ext.smokeMade)))), "TU154_EXT_UNLIT");
   fs.writeFileSync(path.join(COMMON, "model", "TU154.xml"), extEmis.xml);
@@ -2344,9 +2407,9 @@ async function main() {
   const langFold = foldStaticLangVisibility(ckGl, intXmlBuilt);
   const doorbellRep = injectDoorbellIntoInteriorXml(langFold.xml);
   const rpnOpt = optimizeInteriorRpn(doorbellRep.xml);
-  const intXml0 = rpnOpt.xml, mirrored = ckXml.mirrored;
+  const intXml0 = injectAzsBreakersIntoInteriorXml(rpnOpt.xml), mirrored = ckXml.mirrored;
   fs.writeFileSync(path.join(COMMON, "model", "TU154_INTERIOR.gltf"), JSON.stringify(ckGl));
-  fs.writeFileSync(path.join(COMMON, "model", "TU154_INTERIOR.bin"), nvuRep.bin);
+  fs.writeFileSync(path.join(COMMON, "model", "TU154_INTERIOR.bin"), azs.bin);
   console.log(`lit materials: exterior ${extEmis.lit} (factor 1), interior ${ckSplit.lit} (factor 1000 + ASOBO_material_emissive); ` +
     `unlit split nodes: ${ckSplit.unlitNodes} (${ckSplit.unlitMats} mats, ${ckSplit.clonedMeshes} cloned meshes); ` +
     `lang vis folded: ENG=${langFold.foldedEng}, RUS=${langFold.foldedRus}; doorbell rings: CB=${doorbellRep.cbRings}, IE=${doorbellRep.ieRings}; ` +
@@ -2370,6 +2433,7 @@ async function main() {
   writeUnsPanel(path.join(COMMON, "panel"));
   writeEfbPanelCfg(path.join(COMMON, "panel"));
   writeMcpPanelCfg(path.join(COMMON, "panel"));
+  renumberVCockpits(path.join(COMMON, "panel", "panel.cfg"));
   writeConfigs();
   if (!fs.existsSync(path.join(CFG_SRC, "sound.xml")) || !fs.existsSync(SOUND_PCK_STAGE)) {
     throw new Error("Missing compiled Wwise sound assets: run build_sound.py / build_wwise_sound.py first");
@@ -2398,6 +2462,7 @@ async function main() {
     efb_3d: efb3d.stats,
     mcp_3d: mcp3d.stats,
     cockpit_mesh: ckMesh.stats,
+    azs_breakers: azs.stats,
     cockpit_pbr: ckPbr,
     nvu_block_swappable: {
       animatedNodes: nvuRep.dropNodes.length,
@@ -2415,6 +2480,7 @@ async function main() {
     ki13_bowl: { window_tris: ki13.windowTris, case_tris: ki13.caseTris, glass_tris: ki13.glassTris },
     compass_clearances: compassClr,
     ext_emissive_nodes: Object.keys(extMeta.emissive_nodes || {}).length,
+    wing_reg_decals: ext.wingDecals,
     ck_split_emissive_mirrored: mirrored,
     layout_files: layRep.files,
     package_mb: Number((layRep.totalBytes / 1e6).toFixed(1)),

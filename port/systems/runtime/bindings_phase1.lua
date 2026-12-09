@@ -303,9 +303,7 @@ return function(R)
     { 'sim/cockpit2/radios/indicators/nav2_flag_from_to_pilot', 'A:NAV TOFROM', 'enum', 1, 2 },
     { 'sim/cockpit/radios/nav1_CDI', 'A:NAV HAS GLIDE SLOPE', 'bool', 1, 1 },
     { 'sim/cockpit/radios/nav2_CDI', 'A:NAV HAS GLIDE SLOPE', 'bool', 1, 2 },
-    -- GPS course for Felis' NVU/GPS switch.
-    { 'sim/cockpit/radios/gps_course_degtm', 'A:GPS WP DESIRED TRACK', 'degrees' },
-    { 'sim/cockpit/radios/gps_hdef_dot', 'A:GPS WP CROSS TRK', 'nautical miles', 1 / 0.8 },
+    -- GPS course for Felis' NVU/GPS switch: written in B.pre from the GNS430 only; the UNS-1 goes to the НВУ channel.
     { 'sim/cockpit/misc/outer_marker_lit', 'A:OUTER MARKER', 'bool' },
     { 'sim/cockpit/misc/middle_marker_lit', 'A:MIDDLE MARKER', 'bool' },
     { 'sim/cockpit/misc/inner_marker_lit', 'A:INNER MARKER', 'bool' },
@@ -778,6 +776,7 @@ return function(R)
     return get('sim/custom/elec/bus27_volt_left') > 13 and get('sim/custom/elec/bus27_volt_right') > 13
       and (get('sim/custom/elec/bus36_volt_left') > 30 or get('sim/custom/elec/bus36_volt_right') > 30)
       and get('sim/operation/failures/rel_trim_elv') ~= 6 and get('sim/custom/absu/pitch_main_mode') ~= 2
+      and not (R.AZS and R.AZS.open.L_r02_c05 and R.AZS.open.R_r01_c10)  -- both main trim breakers open (azs.lua)
   end
   function B.trimIn()
     local v, n = R.zin('TU_port_pitch_trim_set'), R.zin('TU_port_pitch_trim_seq')
@@ -903,25 +902,59 @@ return function(R)
     put('sim/cockpit2/clock_timer/zulu_time_minutes', 0, floor(z / 60) % 60)
     put('sim/cockpit2/clock_timer/zulu_time_seconds', 0, z % 60)
     put('harness/magvar', 0, get('sim/flightmodel/position/magnetic_variation'))
-    -- GPS to/from & active FMS mux (X-Plane: 0 none, 1 to, 2 from).
-    if R.zin('TU_nav_uns_enabled') >= 0.5 then
-      put('sim/cockpit/radios/gps_fromto', 0,
-        (aget('A:GPS IS ACTIVE WAY POINT', 'bool') > 0.5
-          and (aget('A:CIRCUIT ON', 'bool', 2) > 0.5 or aget('A:CIRCUIT ON', 'bool', 11) > 0.5)) and 1 or 0)
-    else
+    -- Navigation sources.
+    do
+      local unsFitted = R.zin('TU_nav_uns_enabled') >= 0.5
+      local unsPowered = unsFitted and aget('A:CIRCUIT ON', 'bool', 11) > 0.5
+      local unsActive = unsPowered and aget('A:GPS IS ACTIVE WAY POINT', 'bool') > 0.5
+      local unsValid = false
+      if unsActive then
+        local dtk = aget('A:GPS WP DESIRED TRACK', 'degrees') or 0
+        local xtk = aget('A:GPS WP CROSS TRK', 'nautical miles') or 0
+        local wpDist = aget('A:GPS WP DISTANCE', 'nautical miles') or 0
+        local wpBrg = aget('A:GPS WP BEARING', 'degrees') or 0
+        local cts = aget('A:GPS COURSE TO STEER', 'degrees') or 0
+        local allZero = (dtk == 0 and xtk == 0 and wpDist == 0 and wpBrg == 0 and cts == 0)
+        if not allZero then
+          B.unsHadTrack = true
+          B.unsZeroT = 0
+          unsValid = true
+          put('sim/custom/port/uns_dtk', 0, dtk)
+          put('sim/custom/port/uns_xtk', 0, xtk)
+        elseif B.unsHadTrack then
+          B.unsZeroT = (B.unsZeroT or 0) + (dt and dt > 0 and min(dt, 0.25) or 0)
+          if B.unsZeroT < 1.0 then
+            unsValid = true
+          else
+            B.unsHadTrack = false
+            put('sim/custom/port/uns_xtk', 0, 0)
+          end
+        else
+          put('sim/custom/port/uns_xtk', 0, 0)
+        end
+      else
+        B.unsHadTrack = false
+        B.unsZeroT = 0
+        put('sim/custom/port/uns_xtk', 0, 0)
+      end
+      put('sim/custom/port/uns_on', 0, unsFitted and 1 or 0)
+      put('sim/custom/port/uns_valid', 0, unsValid and 1 or 0)
+    end
+    do
       local gnsOn = get('sim/custom/anim/show_gns') >= 0.5
         and aget('A:CIRCUIT ON', 'bool', 31) > 0.5
         and aget('A:CIRCUIT ON', 'bool', 1) > 0.5
+      -- The GNS430 sets Dtk in degrees and Xtk in nautical miles (WT430B.js GNSExternalGuidancePublisher); the sim stores L: vars in base units and zget / lget return them raw: radians and metres.
       local gnsValid, dtkTrue, xtkNm = false, 0, 0
       if gnsOn then
         if R.zin('WT_Garmin_External_GPS_Steer_Command_Is_Valid_2') > 0.5 then
           gnsValid = true
-          dtkTrue = R.zin('WT_Garmin_External_GPS_Steer_Command_Dtk_2')
-          xtkNm = R.zin('WT_Garmin_External_GPS_Steer_Command_Xtk_2')
+          dtkTrue = math.deg(R.zin('WT_Garmin_External_GPS_Steer_Command_Dtk_2'))
+          xtkNm = R.zin('WT_Garmin_External_GPS_Steer_Command_Xtk_2') / 1852
         elseif (R.lget('WT_Garmin_External_GPS_Steer_Command_Is_Valid:2') or 0) > 0.5 then
           gnsValid = true
-          dtkTrue = R.lget('WT_Garmin_External_GPS_Steer_Command_Dtk:2') or 0
-          xtkNm = R.lget('WT_Garmin_External_GPS_Steer_Command_Xtk:2') or 0
+          dtkTrue = math.deg(R.lget('WT_Garmin_External_GPS_Steer_Command_Dtk:2') or 0)
+          xtkNm = (R.lget('WT_Garmin_External_GPS_Steer_Command_Xtk:2') or 0) / 1852
         end
       end
       if gnsValid then
@@ -1102,7 +1135,7 @@ return function(R)
   B.keys.GEAR_DOWN = function() R.cmd('sim/flight_controls/landing_gear_down', 'once') end
   B.keys.AXIS_LEFT_BRAKE_SET = function(p0) put('sim/joystick/joy_mapped_axis_value', 6, normThrottle(p0)) end
   B.keys.AXIS_RIGHT_BRAKE_SET = function(p0) put('sim/joystick/joy_mapped_axis_value', 7, normThrottle(p0)) end
-  B.keys.BRAKES = function() holdBrake('sim/flight_controls/brakes_max') end
+  B.keys.BRAKES = function() holdBrake('sim/flight_controls/brakes_regular') end
   B.keys.BRAKES_LEFT = function() holdBrake('sim/flight_controls/left_brake') end
   B.keys.BRAKES_RIGHT = function() holdBrake('sim/flight_controls/right_brake') end
   -- Felis toggles its lever; the parking-brake read-back in B.post waits 1.5 s so MSFS' own native toggle of the same key is not taken as a second toggle
@@ -1238,7 +1271,12 @@ return function(R)
   K.SPOILERS_TOGGLE = function() put(SB, 0, get(SB) > 0.05 and 0 or 1) end
   K.SPOILERS_INC, K.SPOILERS_DEC = function() put(SB, 0, clamp(get(SB) + 0.1, 0, 1)) end, function() put(SB, 0, clamp(get(SB) - 0.1, 0, 1)) end
   K.FLAPS_SET = function(v) put('sim/cockpit2/controls/flap_ratio', 0, u01(v)) end
-  K.GEAR_SET = function(v) R.cmd((tonumber(v) or 0) > 0 and 'sim/flight_controls/landing_gear_down' or 'sim/flight_controls/landing_gear_up', 'once') end
+  K.GEAR_SET = function(v)
+    local d = (tonumber(v) or 0) > 0 and 1 or 0
+    local e = B.gearEcho
+    if e and e.v == d and (R.t or 0) - e.t < 1.0 then B.gearEcho = nil; return end
+    R.cmd(d == 1 and 'sim/flight_controls/landing_gear_down' or 'sim/flight_controls/landing_gear_up', 'once')
+  end
   -- BRAKE PARKING POSITION is not settable per the SDK simvar table (the write works on some sims only), so the PARKING_BRAKE_SET key event is the main path and the simvar write stays as a second one.
   function B.parkSet(on)
     key('PARKING_BRAKE_SET', on)
@@ -1618,16 +1656,15 @@ return function(R)
       local frcP = clamp(get('sim/custom/controls/control_force_pos'), 0, 1) * (1 - ms.gnd)
       local rawStickP = clamp(yokeP - trimP, -(1 - frcP * 0.40), 1 - frcP * 0.48)
       local rawStickR = clamp(yokeR - trimR, -1, 1)
-      local kin = min(1, dts / 0.045)
-      ms.spIn = ms.spIn + (rawStickP - ms.spIn) * kin
-      ms.srIn = ms.srIn + (rawStickR - ms.srIn) * kin
+      ms.spIn = rawStickP
+      ms.srIn = rawStickR
       local spdFade = clamp((iasKt - 65) / 35, 0, 1)
       local iasScaleP = clamp(1 - max(0, iasKt - 155) * 0.0014, 0.76, 1)
       local airGainP = 0.86 * (1 - 0.08 * clamp(flDeg / 28, 0, 1)) * iasScaleP * clamp(1 - max(0, mach - 0.55) * 0.55, 0.76, 1)
       local gainP = ms.gnd + (1 - ms.gnd) * airGainP
       local dampP = clamp(-0.022 * get('sim/flightmodel/position/Q'), -0.18, 0.18) * spdFade * (1 - ms.gnd)
       local elevCmd = clamp((trimP + pitchStick(ms.spIn) * gainP) * (25 / 32) * hyd + dampP * hyd, -1, 1)
-      local rateP = (onGnd and iasKt > 55) and 1.40 or 1.65
+      local rateP = (onGnd and iasKt > 55) and 4.20 or 4.80
       ms.p = slewRate(ms.p, elevCmd, rateP, dts)
       local machGainR = clamp(1 - 0.625 * mach, 0.45, 1)
       local fltGainR = (0.90 - 0.18 * clamp((iasKt - 170) / 140, 0, 1)) * machGainR
@@ -1635,7 +1672,7 @@ return function(R)
       local gainR = (1 - chkFade) + chkFade * fltGainR
       local dampR = clamp(-0.010 * get('sim/flightmodel/position/P'), -0.22, 0.22) * spdFade
       local ailCmd = clamp((trimR + stickExpo(ms.srIn) * gainR) * hyd + dampR * hyd, -1, 1)
-      ms.r = slewRate(ms.r, ailCmd, 2.2, dts)
+      ms.r = slewRate(ms.r, ailCmd, 6.0, dts)
       ms.active = true
       local elevTrimBase = clamp(trimP * (25 / 32) * hyd, -1, 1)
       local elevMan = ms.p
@@ -1648,12 +1685,14 @@ return function(R)
       local ail = clamp(ailMan * (1 - absuW.r) + ailAp * absuW.r, -1, 1)
       if natR then ms.r = aget('A:AILERON POSITION', 'position') elseif absuW.r > 0.99 then ms.r = ail end
       local rudTgt = clamp(-get('sim/flightmodel/controls/vstab2_rud1def') / 25, -1, 1)
-      ms.y = slew1(ms.y, rudTgt, 6.0, 1.5, dts)
+      ms.y = slewRate(ms.y, rudTgt, 5.0, dts)
       local rud = ms.y
       -- Spoiler handle: MSFS deflects handle x spoiler_limit (50) on the ground and x air_spoiler_limit (45) in the air (flight_model.cfg [SPOILERS]).
       local spDeg = max(get('sim/flightmodel/controls/wing1l_spo1def'), get('sim/flightmodel/controls/wing2l_spo2def'))
       local sp = clamp(spDeg / (onGnd and 50 or 45), 0, 1)
       local trim = clamp(get('sim/cockpit2/controls/elevator_trim'), -1, 1)
+      -- X-Plane copies the trim to flightmodel2; Felis' stabilizer indicator reads that one
+      put('sim/flightmodel2/controls/elevator_trim', 0, trim)
       local tv = floor(trim * 16383 + 0.5)
       -- AXIS_ELEVATOR_SET / AXIS_AILERONS_SET / SPOILERS_SET are masked in our own input group (input_events.csv), and the module's own sends of masked events are swallowed.
       local sentOk = R.mode == 'normal'
@@ -1718,17 +1757,14 @@ return function(R)
       put('sim/flightmodel2/gear/deploy_ratio', 0, g0)
       put('sim/flightmodel2/gear/deploy_ratio', 1, gL)
       put('sim/flightmodel2/gear/deploy_ratio', 2, gR)
-      if changed('gear_hnd', gHnd) or abs(aget('A:GEAR HANDLE POSITION', 'bool') - gHnd) > 0.5 then
-        setA('A:GEAR HANDLE POSITION', 'bool', gHnd)
-      end
-      if changed('gear_c', g0) or abs(aget('A:GEAR CENTER POSITION', 'percent over 100') - g0) > 0.02 then
-        setA('A:GEAR CENTER POSITION', 'percent over 100', g0)
-      end
-      if changed('gear_l', gL) or abs(aget('A:GEAR LEFT POSITION', 'percent over 100') - gL) > 0.02 then
-        setA('A:GEAR LEFT POSITION', 'percent over 100', gL)
-      end
-      if changed('gear_r', gR) or abs(aget('A:GEAR RIGHT POSITION', 'percent over 100') - gR) > 0.02 then
-        setA('A:GEAR RIGHT POSITION', 'percent over 100', gR)
+      if R.mode == 'normal' then
+        local simHnd = aget('A:GEAR HANDLE POSITION', 'bool') > 0.5 and 1 or 0
+        local nowT = R.t or 0
+        if changed('gear_hnd', gHnd) or (simHnd ~= gHnd and nowT - (B.gearSentT or -1e9) >= 0.5) then
+          B.gearEcho = { v = gHnd, t = nowT }
+          B.gearSentT = nowT
+          key('GEAR_SET', gHnd)
+        end
       end
     end
     -- Nose wheel.
@@ -1761,18 +1797,64 @@ return function(R)
           B.parkOk = true
         end
       end
-      local toeL = clamp(get('sim/flightmodel/controls/l_brake_add'), 0, 1)
-      local toeR = clamp(get('sim/flightmodel/controls/r_brake_add'), 0, 1)
-      local rawL = clamp(get('sim/custom/brakes/int_brakes_L'), 0, 1)
-      local rawR = clamp(get('sim/custom/brakes/int_brakes_R'), 0, 1)
-      local holdL = rawL > toeL + 1e-4 and rawL or 0
-      local holdR = rawR > toeR + 1e-4 and rawR or 0
-      local chocks = get('sim/custom/anim/gear_blocks') > 0.5
-      local bL = chocks and 1 or (floor(max(holdL, 0.40 * toeL + 0.60 * toeL * toeL) * 100 + 0.5) / 100)
-      local bR = chocks and 1 or (floor(max(holdR, 0.40 * toeR + 0.60 * toeR * toeR) * 100 + 0.5) / 100)
-      local cL, cR = changed('brk_l', bL), changed('brk_r', bR)
-      if cL or bL > 0 then setA('A:BRAKE LEFT POSITION', 'position', bL) end
-      if cR or bR > 0 then setA('A:BRAKE RIGHT POSITION', 'position', bR) end
+      if pb == 1 then
+        -- MSFS parking brake (PARKING_BRAKE_SET 1) already holds the aircraft; do not send toe-brake axis events while set so MSFS never releases its native parking brake latch.
+        B.brkFiltL, B.brkFiltR = 0, 0
+        B.brkKeepL, B.brkKeepR = nil, nil
+        if R.mode == 'normal' then
+          changed('brk_l', nil)
+          changed('brk_r', nil)
+        end
+      else
+        -- Recover continuous sub-7% analog brake travel bypassed by Felis' 0.07 deadband, keeping a 1.5% resting-jitter floor and preserving GS-1 hydraulic pressure & brake failure gating.
+        local mainP = clamp(get('sim/custom/hydro/gs_press_1') / 120, 0, 1)
+        local emerP = clamp(get('sim/custom/hydro/gs_press_4') / 120, 0, 1)
+        local rawAxL = clamp(get('sim/joystick/joy_mapped_axis_value', 6), 0, 1)
+        local rawAxR = clamp(get('sim/joystick/joy_mapped_axis_value', 7), 0, 1)
+        local axL = get('sim/operation/failures/rel_lbrakes') ~= 6 and (rawAxL > 0.015 and clamp((rawAxL - 0.015) / 0.985, 0, 1) * mainP or 0) or 0
+        local axR = get('sim/operation/failures/rel_rbrakes') ~= 6 and (rawAxR > 0.015 and clamp((rawAxR - 0.015) / 0.985, 0, 1) * mainP or 0) or 0
+        local addL = clamp(get('sim/flightmodel/controls/l_brake_add'), 0, 1)
+        local addR = clamp(get('sim/flightmodel/controls/r_brake_add'), 0, 1)
+        local cmdL = addL > rawAxL * mainP + 1e-4 and addL or 0
+        local cmdR = addR > rawAxR * mainP + 1e-4 and addR or 0
+        local toeL = max(axL, cmdL)
+        local toeR = max(axR, cmdR)
+        local emerg = clamp(get('sim/custom/controlls/brake_emerg'), 0, 1) * emerP
+        local chocks = get('sim/custom/anim/gear_blocks') > 0.5
+        -- Soft progressive toe-brake curve + hydraulic pressure lag (tau_up 0.14 s, tau_dn 0.06 s); chocks & emerg instant
+        local tgtL = 0.15 * toeL + 0.85 * toeL * toeL
+        local tgtR = 0.15 * toeR + 0.85 * toeR * toeR
+        local fL, fR = B.brkFiltL or 0, B.brkFiltR or 0
+        if dt and dt > 0 then
+          local kL = min(1, dt / (tgtL >= fL and 0.14 or 0.06))
+          local kR = min(1, dt / (tgtR >= fR and 0.14 or 0.06))
+          fL = fL + (tgtL - fL) * kL
+          fR = fR + (tgtR - fR) * kR
+        else
+          fL, fR = tgtL, tgtR
+        end
+        if tgtL == 0 and fL < 0.002 then fL = 0 end
+        if tgtR == 0 and fR < 0.002 then fR = 0 end
+        if tgtL >= 0.995 and fL > 0.992 then fL = 1 end
+        if tgtR >= 0.995 and fR > 0.992 then fR = 1 end
+        B.brkFiltL, B.brkFiltR = fL, fR
+        local bL = chocks and 1 or max(emerg, fL)
+        local bR = chocks and 1 or max(emerg, fR)
+        local ivL = floor((clamp(bL, 0, 1) * 2 - 1) * 16383 + 0.5)
+        local ivR = floor((clamp(bR, 0, 1) * 2 - 1) * 16383 + 0.5)
+        if R.mode == 'normal' then
+          local cL, cR = changed('brk_l', ivL), changed('brk_r', ivR)
+          local nowT = R.t or 0
+          if cL or (bL > 0 and nowT - (B.brkKeepL or -1e9) >= 0.10) then
+            key('AXIS_LEFT_BRAKE_LINEAR_SET', ivL)
+            B.brkKeepL = nowT
+          end
+          if cR or (bR > 0 and nowT - (B.brkKeepR or -1e9) >= 0.10) then
+            key('AXIS_RIGHT_BRAKE_LINEAR_SET', ivR)
+            B.brkKeepR = nowT
+          end
+        end
+      end
     end
     -- Fuel tanks Gate on R.mode == 'normal' so suppressed prime/quiet writes do not stamp prevFuelKg before MSFS receives them.
     if cfg.fuel == 'native' then NF.post(dt) end
@@ -1972,6 +2054,16 @@ return function(R)
   function B.resync(moved)
     -- ABSU bridge holder: after a reposition or load MSFS' attitude may have jumped.
     if B.AN then B.AN.resetHold(moved) end
+    if moved then
+      B.unsHadTrack = false
+      B.unsZeroT = 0
+      B.brkFiltL = 0
+      B.brkFiltR = 0
+      B.brkKeepL = nil
+      B.brkKeepR = nil
+      B.gearEcho = nil
+      B.gearSentT = nil
+    end
     if moved and B.manSurf then
       B.manSurf.p, B.manSurf.r, B.manSurf.y, B.manSurf.spIn, B.manSurf.srIn = 0, 0, 0, 0, 0
       B.manSurf.gnd = aget('A:SIM ON GROUND', 'bool') > 0.5 and 1 or 0

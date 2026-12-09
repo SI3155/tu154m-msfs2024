@@ -118,6 +118,30 @@ def main():
                 sc = json.load(open(jp, encoding="utf-8"))
                 if sc.get("Version") != 2 or not sc.get("Flags"):
                     errs.append(f"bad KTX2 sidecar: {uri}.json")
+        if gname == "TU154_LOD0.gltf":
+            wd_idx = [i for i, m in enumerate(gl["materials"]) if m.get("name") == "TU_WINGS_DECAL"]
+            if len(wd_idx) != 1:
+                errs.append(f"TU154_LOD0.gltf: expected 1 TU_WINGS_DECAL material, got {len(wd_idx)}")
+            else:
+                wd = gl["materials"][wd_idx[0]]
+                if wd.get("alphaMode") != "BLEND":
+                    errs.append(f"TU_WINGS_DECAL alphaMode != BLEND: {wd.get('alphaMode')}")
+                if "ASOBO_material_geometry_decal" not in wd.get("extensions", {}):
+                    errs.append("TU_WINGS_DECAL missing ASOBO_material_geometry_decal extension")
+                if not wd.get("extensions", {}).get("ASOBO_material_shadow_options", {}).get("noCastShadow"):
+                    errs.append("TU_WINGS_DECAL missing noCastShadow")
+                by_name = {n.get("name"): n for n in gl["nodes"] if "name" in n}
+                for dnode in ("EX_WI_anim_wing_flx_right_b044", "EX_WI_anim_wing_flx_left_b046"):
+                    nd = by_name.get(dnode)
+                    if not nd or "mesh" not in nd:
+                        errs.append(f"TU154_LOD0.gltf missing wing decal node {dnode}")
+                    elif any(p.get("material") != wd_idx[0] for p in gl["meshes"][nd["mesh"]]["primitives"]):
+                        errs.append(f"TU154_LOD0.gltf {dnode} does not use TU_WINGS_DECAL")
+            wings_sc_path = os.path.join(tex_dir, "TU154_WINGS_ALBD.PNG.KTX2.json")
+            if os.path.isfile(wings_sc_path):
+                wsc = json.load(open(wings_sc_path, encoding="utf-8"))
+                if not wsc.get("HasTransp"):
+                    errs.append("TU154_WINGS_ALBD.PNG.KTX2.json missing HasTransp=true")
         if gname == "TU154_INTERIOR.gltf":
             for vmat in ("TU154_PANEL", "$TU154_EFB_L", "$TU154_EFB_R"):
                 pm = [m for m in gl["materials"] if m["name"] == vmat]

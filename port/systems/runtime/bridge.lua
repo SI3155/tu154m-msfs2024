@@ -329,6 +329,9 @@ local function boot()
   if S.fileExists(tawsTopFix) then fixes['main_panel/taws/scr_map_top.lua'] = devFile(tawsTopFix) or tawsTopFix end
   local tawsSideFix = PKG .. '/fixes/main_panel/taws/scr_map_side.lua'
   if S.fileExists(tawsSideFix) then fixes['main_panel/taws/scr_map_side.lua'] = devFile(tawsSideFix) or tawsSideFix end
+  -- UNS-1 on the NVU position of the PNP
+  local pnpFix = PKG .. '/fixes/main_panel/pnp.lua'
+  if S.fileExists(pnpFix) then fixes['main_panel/pnp.lua'] = devFile(pnpFix) or pnpFix end
   -- TAWS mode 1 on the barometric descent rate
   local tawsWarnFix = PKG .. '/fixes/main_panel/taws/taws_warn_logic.lua'
   if S.fileExists(tawsWarnFix) then fixes['main_panel/taws/taws_warn_logic.lua'] = devFile(tawsWarnFix) or tawsWarnFix end
@@ -465,6 +468,16 @@ local function boot()
       R.EFB_MCP = fnMcp(R)
     else
       log(0, 'efb_mcp failed to load: %s', tostring(fnMcp))
+    end
+  end
+  -- Load the AZS circuit breakers (port/systems/runtime/azs.lua)
+  if cfg.azs ~= false then
+    local okAzs, fnAzs = pcall(pdofile, PKG .. '/lua/azs.lua')
+    if okAzs and type(fnAzs) == 'function' then
+      local okRun, azs = pcall(fnAzs, R)
+      if okRun then R.AZS = azs else log(0, 'azs failed to start: %s', tostring(azs)) end
+    else
+      log(0, 'azs failed to load: %s', tostring(fnAzs))
     end
   end
   R.booted = true
@@ -628,6 +641,7 @@ function TU154_frame(dt, entered, moved)
   if R.EFB_FE then protected(R.EFB_FE.frame, 'efb_fe', dt) end
   if R.EFB_VOICE then protected(R.EFB_VOICE.frame, 'efb_voice', dt) end
   if R.EFB_MCP then protected(R.EFB_MCP.frame, 'efb_mcp', dt) end
+  if R.AZS then protected(R.AZS.frame, 'azs', dt) end
   if wantSave then
     put('sim/custom/save_state', 0, 0)
     if zids['TU_save_state'] then M.zset(zids['TU_save_state'], 0) end
