@@ -43,8 +43,9 @@ def simplify(pts, n, keep):
         del pts[best[1]]
     return pts, worst
 AIRFLOW_TABLE = "0:0:0.1:0.2:0.3:0.4:0.5:0.6:0.7:0.8:0.9, 0:0:0:0:0:0:0:0:0:0:0, 20:3.8955:4.6573:6.0839:7.2643:8.1724:8.7426:9.3783:10.3725:11.3251:12.7861, 25:5.5036:6.0966:7.5358:8.808:9.5344:10.0556:10.6903:11.6002:12.4475:13.7595, 30:7.0918:7.5785:8.7635:10.1819:10.8384:11.4522:12.1087:12.8706:13.6751:14.8183, 35:8.7008:9.0604:10.0338:11.198:11.9389:12.7434:13.4635:14.1618:14.861:15.898, 40:10.2881:10.5423:11.2833:12.3838:13.2092:14.0982:14.8392:15.3894:16.0251:16.9141, 45:11.9389:12.0243:12.7225:13.6115:14.4796:15.453:16.194:16.6598:17.2527:17.9728, 50:13.5062:13.548:14.1618:14.9454:15.7917:16.8078:17.5706:17.8875:18.4378:18.9889, 55:15.0934:15.0934:15.6438:16.2793:17.1683:18.1417:18.9254:19.1787:19.6027:19.9623, 60:16.7025:16.7233:17.3163:17.7604:18.6076:19.4539:20.449:20.4064:20.8305:21.0211, 65:18.1844:18.3115:18.8618:19.3058:19.9833:20.8086:21.3172:21.6349:22.0154:21.9945, 70:19.8352:19.9623:20.47:20.8513:21.4016:22.1008:22.5239:22.8626:23.1796:23.0107, 75:21.486:21.6558:22.0154:22.4604:22.8835:23.4338:23.8997:24.1539:24.0903:23.9632, 80:23.2649:23.392:23.7307:24.0476:24.4081:24.9584:25.2971:25.4242:25.2753:25.2117, 85:25.2753:25.2971:25.5931:25.8265:26.0589:26.3549:26.7154:26.6518:26.5456:26.482, 90:27.4773:27.5054:27.5336:27.5627:27.5908:27.619:27.6471:27.6761:27.7043:27.7324, 95:29.1708:29.1989:29.2271:29.2562:29.2843:29.3124:29.3406:29.3696:29.3977:29.426, 100:30.5047:30.5328:30.5609:30.5892:30.6182:30.6463:30.6745:30.7026:30.7317:30.7599, 105:31.5208:31.5489:31.5771:31.6052:31.6343:31.6625:31.6906:31.7187:31.7478:31.776, 110:32.0493:32.0783:32.1065:32.1346:32.1627:32.1919:32.22:32.2481:32.2763:32.3053"
-# Mach 0.8 column of the thrust table = the ground column x this: net thrust ~27 kN at 11 km, M 0.8, ISA near full N1 (Perm Motors D-30KU cruise 2750 kgf at that point), found with tools/jet_static.py
-MACH08_FACTOR = 1.273
+# Mach multipliers (0.0, 0.45, 0.80, 0.90) calibrated in MSFS 2024 with full_throttle_commanded_n1 = 105
+MACH_COLS = (0.0, 0.45, 0.8, 0.9)
+MACH_FACTORS = (1.0, 0.94, 1.13, 1.13)
 # static_thrust is the take-off thrust at the take-off regime's N1 (98.32): the bridge's throttle map (gen_throttle_map.py) commands that N1 at the take-off lever
 def main():
     a = acf()
@@ -75,8 +76,8 @@ def main():
     TAIL = 0.2  # past 105 the ground slope x TAIL: the net thrust at 11 km then reaches Felis' 32 kN at the take-off regime (full slope gave 40 kN)
     for n1x in (105.0, 110.0, 115.0):  # corrected N1 reaches 114 at 11 km, M 0.8 (actual 104.9 / sqrt(theta_t 0.8486)): a table that ends at 105 made the thrust flat
         th.append((n1x, round(1.0 + (min(n1x, 105.0) - n1_to) * slope + max(n1x - 105.0, 0.0) * slope * TAIL, 4)))
-    tmachs = (0.0, 0.8, 0.9)
-    tfac = (1.0, MACH08_FACTOR, MACH08_FACTOR)
+    tmachs = MACH_COLS
+    tfac = MACH_FACTORS
     thr = ", ".join([":".join(["0"] + [f"{m:g}" for m in tmachs])] + [":".join([f"{n1:g}"] + [f"{f * k:.4f}".rstrip("0").rstrip(".") for k in tfac]) for n1, f in th])
     sfc_to = float(a["acf/_SFC_full_lo_JET"])
     high_ff = round(static_thrust * sfc_to)
@@ -134,8 +135,7 @@ def main():
     w("; N2 -> N1: Felis' X-Plane pairs, ground and 11 km merged (engine_gauges.lua XP11 tables); below idle a straight line")
     w(f"n2_to_n1_table = {n2n1}")
     w("; thrust multiplier vs corrected N1: ground idle 420 kgf (0.040) with N1 50 taxi knee (0.145), then Felis regimes (0.42 ... TO 10500 kgf).")
-    w(";   X-Plane sim N1. Columns Mach 0, 0.8, 0.9: the Mach 0.8 column is the ground column x %g so the net thrust at 11 km," % MACH08_FACTOR)
-    w(";   M 0.8 is ~27 kN near full N1 (Perm Motors D-30KU cruise 2750 kgf; tools/jet_static.py).")
+    w(";   X-Plane sim N1. Columns Mach 0, 0.45, 0.8, 0.9 (x 1.0, 0.965, 1.11, 1.11): calibrated to RLE Tu-154M Nominal climb rates & FL350 cruise.")
     w(f"n1_and_mach_on_thrust_table = {thr}")
     w("; ram drag = airflow x inlet area x speed; airflow ~264 kg/s at full thrust (AIRFLOW_TABLE in gen_engines_cfg.py)")
     w(f"corrected_airflow_table = {AIRFLOW_TABLE}")

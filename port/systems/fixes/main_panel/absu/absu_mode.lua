@@ -68,11 +68,16 @@ local port_nav = {
 	kln_flag = globalPropertyi("sim/custom/kln90/kln_flag"),
 }
 -- NVU button / hold source check.
-local function nvu_source_ok()
-	if get(port_nav.uns_on) ~= 1 then return get(nvu_mode) >= 1 end
-	if get(port_nav.nav_select) == 0 then return get(port_nav.uns_valid) == 1 end
+local function sns_source_ok()
 	if get(port_nav.show_gns) == 1 then return get(port_nav.gns_flag) == 0 end
-	return get(port_nav.kln_flag) == 1
+	return get(port_nav.kln_flag) >= 1
+end
+local function nvu_source_ok()
+	if get(port_nav.uns_on) ~= 1 then
+		return get(nvu_mode) >= 1 or (get(port_nav.nav_select) == 1 and sns_source_ok())
+	end
+	if get(port_nav.nav_select) == 0 then return get(port_nav.uns_valid) == 1 end
+	return sns_source_ok()
 end
 defineProperty("freq_1", globalPropertyf("sim/cockpit2/radios/actuators/nav1_frequency_hz"))  -- set the frequency
 defineProperty("freq_2", globalPropertyf("sim/cockpit2/radios/actuators/nav2_frequency_hz"))  -- set the frequency
@@ -240,14 +245,12 @@ if MASTER then
 	absu_work_logic = absu_work_logic and bool2int(get(gs_press_1) > 100) + bool2int(get(gs_press_2) > 100) + bool2int(get(gs_press_3) > 100) >= 2
 	absu_work_logic = absu_work_logic
 	local ahz_work = get(pkp_fail_left) + get(pkp_fail_right) + get(mgv_contr_fail) < 2
-	-- general yoke mode enable
-	if sau_sw ~= sau_sw_last and sau_sw then
-		if ail_hyd_sw and rud_hyd_sw and absu_work_logic then
-			roll_mode_main = 1
-		end
-		if elev_hyd_sw and absu_work_logic then
-			pitch_mode_main = 1
-		end
+	-- general yoke mode enable (tu154 fix: ready mode independent of switch power-on order)
+	if roll_mode_main == 0 and power and ail_hyd_sw and rud_hyd_sw and absu_work_logic and get(absu_damp_roll_fail) == 0 then
+		roll_mode_main = 1
+	end
+	if pitch_mode_main == 0 and power and elev_hyd_sw and absu_work_logic and get(absu_damp_pitch_fail) == 0 then
+		pitch_mode_main = 1
 	end
 	sau_sw_last = sau_sw
 	-- roll part set stab mode

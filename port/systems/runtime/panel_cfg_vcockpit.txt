@@ -4,3 +4,9 @@ pixel_size = 2048,2048
 texture = TU154_PANEL
 background_color = 0,0,0
 htmlgauge00 = TU154/PANEL/TU154_PANEL.html, 0, 0, 2048, 2048
+
+[VCockpit02]
+size_mm = 1,1
+pixel_size = 1,1
+texture = NO_TEXTURE
+htmlgauge00 = TU154/KLN/TU154_KLN.html, 0, 0, 1, 1

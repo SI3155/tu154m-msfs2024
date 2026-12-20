@@ -4222,5 +4222,576 @@ const TU154_WINDOWS = [
     ]
    }
   ]
+ },
+ {
+  "id": "KLN",
+  "kind": "gauge",
+  "box": [
+   1018,
+   506,
+   1029,
+   329
+  ],
+  "items": [
+   {
+    "k": "ops",
+    "T": [
+     2.25164,
+     2.24573,
+     1018,
+     506
+    ],
+    "res": {
+     "184768868": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       49,
+       44,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "1312161981": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       19,
+       44,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "934641289": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       31,
+       44,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "4123491370": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       157,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "2801568897": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       37,
+       44,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "1378601525": {
+      "img": "images/KLN90.png",
+      "crop": [
+       455,
+       321,
+       52,
+       52
+      ],
+      "imgH": 512
+     },
+     "221676083": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       43,
+       3,
+       3,
+       3
+      ],
+      "imgH": 64
+     },
+     "1123401635": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       25,
+       44,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "3147690285": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       9,
+       9,
+       3,
+       3
+      ],
+      "imgH": 64
+     },
+     "111322928": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       30,
+       3,
+       4,
+       4
+      ],
+      "imgH": 64
+     },
+     "637239860": {
+      "img": "images/KLN90.png",
+      "crop": [
+       528,
+       392,
+       71,
+       71
+      ],
+      "imgH": 512
+     },
+     "2256563762": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       151,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "3572717221": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       115,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "3761477567": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       109,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "1894549959": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       103,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "2445324108": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       145,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "2634084454": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       139,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "767156846": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       133,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "955917192": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       127,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "1458633329": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       73,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "1647393675": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       67,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "4075433358": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       61,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "4264193704": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       55,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "520000562": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       97,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "2948040245": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       91,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "3136800591": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       85,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "3325560937": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       79,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "1096619526": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       25,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "1285379872": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       19,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "3713419555": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       13,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "3735725248": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       7,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "157986759": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       49,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "2586026442": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       43,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "2774786788": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       37,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "907859180": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       31,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "2948907703": {
+      "img": "images/KLN90.png",
+      "crop": [
+       10,
+       298,
+       426,
+       199
+      ],
+      "imgH": 512
+     },
+     "3141227562": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       9,
+       2,
+       5,
+       5
+      ],
+      "imgH": 64
+     },
+     "1949801725": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       16,
+       2,
+       5,
+       5
+      ],
+      "imgH": 64
+     },
+     "3630309041": {
+      "img": "images/KLN90.png",
+      "crop": [
+       445,
+       400,
+       65,
+       50
+      ],
+      "imgH": 512
+     },
+     "2612808551": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       43,
+       44,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "4290975813": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       55,
+       44,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "1444410224": {
+      "img": "images/KLN90.png",
+      "crop": [
+       0,
+       0,
+       914,
+       293
+      ],
+      "imgH": 512
+     },
+     "1140455164": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       36,
+       2,
+       5,
+       5
+      ],
+      "imgH": 64
+     },
+     "3383956875": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       121,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "3762507357": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       7,
+       44,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "1895579749": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       1,
+       44,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "1223669085": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       2,
+       2,
+       5,
+       4
+      ],
+      "imgH": 64
+     },
+     "1868797640": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       1,
+       36,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "1030101047": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       23,
+       2,
+       5,
+       5
+      ],
+      "imgH": 64
+     },
+     "3740201664": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       13,
+       44,
+       5,
+       7
+      ],
+      "imgH": 64
+     },
+     "1741189665": {
+      "img": "images/KLN90.png",
+      "crop": [
+       9,
+       501,
+       415,
+       2
+      ],
+      "imgH": 512
+     },
+     "2739458166": {
+      "img": "images/KLNmap.png",
+      "crop": [
+       4,
+       10,
+       1,
+       1
+      ],
+      "imgH": 64
+     },
+     "3874626104": {
+      "img": "images/KLN90.png",
+      "crop": [
+       528,
+       312,
+       71,
+       71
+      ],
+      "imgH": 512
+     },
+     "2135958666": {
+      "font": "KLN90"
+     },
+     "1014801683": {
+      "font": "KLN90_2"
+     },
+     "1015725204": {
+      "font": "KLN90_3"
+     }
+    },
+    "path": "7/1",
+    "deep": true
+   }
+  ],
+  "text8": true,
+  "tiles": "KLNmap.png",
+  "gate": [
+   "sim/custom/anim/show_gns",
+   0
+  ],
+  "scenarios": "kln"
  }
 ];

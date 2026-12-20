@@ -168,3 +168,10 @@ sim/custom/port/uns_on,int,1,0,UNS-1 fitted in place of NVU (EFB NVU/UNS setting
 sim/custom/port/uns_valid,int,1,0,UNS-1 powered (circuit 11 on) and has an active leg (A:GPS IS ACTIVE WAY POINT); the NVU channel valid flag in UNS mode
 sim/custom/port/uns_dtk,float,1,0,UNS-1 desired track (deg magnetic; A:GPS WP DESIRED TRACK from UNS-1's GpsSynchronizer)
 sim/custom/port/uns_xtk,float,1,0,UNS-1 cross track (nm; A:GPS WP CROSS TRK as UNS-1 writes it, + = course to the right)
+sim/custom/port/op_limits_enabled,int,1,0,Operational limits enforcement (surge, flap/slat overspeed, TO/EGT limits, VU overload, ground anti-ice overheat, APU abuse, landing light overheat); default 0
+sim/custom/port/wear_enabled,int,1,0,Wear and oil simulation (brake pad wear, engine oil consumption, engine/APU runtime countdown); default 0
+sim/custom/port/repair_all,int,1,0,One-shot pulse from EFB Repair All to clear all active system failures atomically in bindings_phase1
+sim/custom/port/surge_bang_1,int,1,0,Engine #1 compressor surge bang pulse (0/1, 0.30 s burst synced with vibration_logic.lua for Wwise audio and tailpipe flame VFX)
+sim/custom/port/surge_bang_2,int,1,0,Engine #2 compressor surge bang pulse (0/1, 0.30 s burst synced with vibration_logic.lua for Wwise audio and tailpipe flame VFX)
+sim/custom/port/surge_bang_3,int,1,0,Engine #3 compressor surge bang pulse (0/1, 0.30 s burst synced with vibration_logic.lua for Wwise audio and tailpipe flame VFX)
+sim/custom/port/baro_elev_m,float,1,0,altitude source of the altimeters and SVS (m): pressure altitude plus the sea level pressure term Felis' formula takes off again; fed from A:PRESSURE ALTITUDE

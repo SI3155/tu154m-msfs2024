@@ -33,8 +33,8 @@ Z Offset=0.0, 0.0
 [Particle.0]
 Lifetime=0.0, 0.0
 Type=19
-X Scale=0.3, 0.3
-Y Scale=0.3, 0.3
+X Scale=0.40, 0.40
+Y Scale=0.40, 0.40
 Z Scale=0.0, 0.0
 X Scale Rate=0.0, 0.0
 Y Scale Rate=0.0, 0.0
@@ -60,13 +60,13 @@ Jitter Distance=0.0
 Jitter Time=0.0
 uv1=0.0, 0.0
 uv2=1.0, 1.0
-NearEndFade=1.0
-NearFade=6.0
-MinProjSize=0.4
+NearEndFade=1.5
+NearFade=15.0
+MinProjSize=0.45
 
 [LightAttributes.0]
 Type=spot
-Size=0.1
+Size=0.12
 Range=600
 Intensity=75000
 Softness=0.30

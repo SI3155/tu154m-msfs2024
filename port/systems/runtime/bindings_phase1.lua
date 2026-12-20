@@ -238,6 +238,14 @@ return function(R)
       return max(v, 0)
     end },
     { 'sim/flightmodel2/position/pressure_altitude', 'A:PRESSURE ALTITUDE', 'feet' },
+    -- Altitude source of Felis' altimeters and SVS.
+    { 'sim/custom/port/baro_elev_m', 'A:PRESSURE ALTITUDE', 'feet', 1, nil, function(pa)
+      local qnh = aget('A:SEA LEVEL PRESSURE', 'inHg')
+      if qnh < 20 or qnh > 35 then qnh = 29.92 end
+      local lo = pa - 145366.45 * (1 - (qnh / 29.92) ^ 0.190284)
+      local hi = pa + (qnh - 29.92) * 1000
+      return (lo + (hi - lo) * clamp((pa - 5000) / 10000, 0, 1)) / 3.28083
+    end },
     { 'sim/flightmodel/position/indicated_airspeed', 'A:AIRSPEED INDICATED', 'knots' },
     { 'sim/cockpit2/gauges/indicators/airspeed_kts_pilot', 'A:AIRSPEED INDICATED', 'knots' },
     { 'sim/cockpit2/gauges/indicators/airspeed_kts_copilot', 'A:AIRSPEED INDICATED', 'knots' },
@@ -789,7 +797,103 @@ return function(R)
     R.zout('TU_port_trim_api', 1)  -- tells outside tools this interface exists
     R.zout('TU_port_pitch_trim',floor(get('sim/custom/trimmers/int_pitch_trim') * 10000 + 0.5) / 10000)
   end
+  local ALL_FAILURE_REFS = {
+    -- Engines
+    'sim/custom/failures/engn_oil_leak_1', 'sim/custom/failures/engn_oil_leak_2', 'sim/custom/failures/engn_oil_leak_3',
+    'sim/operation/failures/rel_oilpmp0', 'sim/operation/failures/rel_oilpmp1', 'sim/operation/failures/rel_oilpmp2',
+    'sim/custom/failures/fuel_flowmeter_1_fail', 'sim/custom/failures/fuel_flowmeter_2_fail', 'sim/custom/failures/fuel_flowmeter_3_fail',
+    'sim/operation/failures/rel_engfai0', 'sim/operation/failures/rel_engfai1', 'sim/operation/failures/rel_engfai2',
+    'sim/operation/failures/rel_engfir0', 'sim/operation/failures/rel_engfir1', 'sim/operation/failures/rel_engfir2',
+    'sim/operation/failures/rel_engfla0', 'sim/operation/failures/rel_engfla1', 'sim/operation/failures/rel_engfla2',
+    'sim/operation/failures/rel_comsta0', 'sim/operation/failures/rel_comsta1', 'sim/operation/failures/rel_comsta2',
+    'sim/custom/failures/eng_fuel_pmp_fail_1', 'sim/custom/failures/eng_fuel_pmp_fail_2', 'sim/custom/failures/eng_fuel_pmp_fail_3',
+    'sim/operation/failures/rel_eng_lo0', 'sim/operation/failures/rel_eng_lo1', 'sim/operation/failures/rel_eng_lo2',
+    'sim/operation/failures/rel_fuelfl0', 'sim/operation/failures/rel_fuelfl1', 'sim/operation/failures/rel_fuelfl2',
+    'sim/operation/failures/rel_startr0', 'sim/operation/failures/rel_startr1', 'sim/operation/failures/rel_startr2',
+    'sim/operation/failures/rel_ignitr0', 'sim/operation/failures/rel_ignitr1', 'sim/operation/failures/rel_ignitr2',
+    'sim/operation/failures/rel_revers0', 'sim/operation/failures/rel_revers2',
+    -- APU
+    'sim/custom/failures/apu_start_fail', 'sim/custom/failures/apu_gen_fail', 'sim/custom/failures/apu_fail_oilt',
+    'sim/custom/failures/apu_fail_egt', 'sim/custom/failures/apu_fail_fuel_left', 'sim/custom/failures/apu_fail',
+    'sim/custom/failures/apu_press_fail',
+    -- Electrics
+    'sim/custom/failures/bat_1_fail', 'sim/custom/failures/bat_2_fail', 'sim/custom/failures/bat_3_fail', 'sim/custom/failures/bat_4_fail',
+    'sim/custom/failures/bat_1_kz', 'sim/custom/failures/bat_2_kz', 'sim/custom/failures/bat_3_kz', 'sim/custom/failures/bat_4_kz',
+    'sim/custom/failures/vu1_fail', 'sim/custom/failures/vu2_fail', 'sim/custom/failures/vu3_fail',
+    'sim/custom/failures/tr1_fail', 'sim/custom/failures/tr2_fail',
+    'sim/custom/failures/pts250_1_fail', 'sim/custom/failures/pts250_2_fail', 'sim/custom/failures/inv115_fail',
+    'sim/operation/failures/rel_genera0', 'sim/operation/failures/rel_genera1', 'sim/operation/failures/rel_genera2',
+    -- Controls & brakes
+    'sim/custom/failures/flap_fail_left', 'sim/custom/failures/flap_fail_right',
+    'sim/custom/failures/stab_eng_fail', 'sim/custom/failures/stab_automatic_fail', 'sim/custom/failures/slats_fail',
+    'sim/custom/failures/ail_fail_left', 'sim/custom/failures/ail_fail_right',
+    'sim/custom/failures/fail_spoil_inn_left', 'sim/custom/failures/fail_spoil_inn_right',
+    'sim/custom/failures/fail_spoil_mid_left', 'sim/custom/failures/fail_spoil_mid_right',
+    'sim/custom/failures/fail_spoil_out_left', 'sim/custom/failures/fail_spoil_out_right',
+    'sim/custom/failures/rudder_fail', 'sim/custom/failures/elev_fail_left', 'sim/custom/failures/elev_fail_right',
+    'sim/operation/failures/rel_lagear1', 'sim/operation/failures/rel_lagear2', 'sim/operation/failures/rel_lagear3',
+    'sim/operation/failures/rel_gear_act', 'sim/operation/failures/rel_collapse1', 'sim/operation/failures/rel_collapse2', 'sim/operation/failures/rel_collapse3',
+    'sim/operation/failures/rel_trim_rud', 'sim/operation/failures/rel_trim_ail', 'sim/operation/failures/rel_trim_elv',
+    'sim/custom/failures/trim_emerg_elv_fail',
+    'sim/operation/failures/rel_lbrakes', 'sim/operation/failures/rel_rbrakes',
+    -- Anti-ice
+    'sim/custom/antiice/ppd_3_heat_fail',
+    'sim/operation/failures/rel_ice_inlet_heat', 'sim/operation/failures/rel_ice_inlet_heat2', 'sim/operation/failures/rel_ice_inlet_heat3',
+    'sim/operation/failures/rel_ice_pitot_heat1', 'sim/operation/failures/rel_ice_pitot_heat2',
+    'sim/operation/failures/rel_ice_surf_heat', 'sim/operation/failures/rel_ice_surf_heat2',
+    'sim/custom/failures/rio_fail',
+    'sim/custom/failures/window_heat_fail_1', 'sim/custom/failures/window_heat_fail_2', 'sim/custom/failures/window_heat_fail_3',
+    -- Lights & hydro
+    'sim/custom/failures/lan_lamp_fail_FL', 'sim/custom/failures/lan_lamp_fail_FR',
+    'sim/custom/failures/lan_lamp_fail_WL', 'sim/custom/failures/lan_lamp_fail_WR',
+    'sim/operation/failures/rel_lites_nav', 'sim/operation/failures/rel_lites_beac',
+    'sim/custom/failures/hydro_leak_1', 'sim/custom/failures/hydro_leak_2', 'sim/custom/failures/hydro_leak_3', 'sim/custom/failures/hydro_leak_4',
+    'sim/custom/failures/hydro_pump_fail_11', 'sim/custom/failures/hydro_pump_fail_12',
+    'sim/custom/failures/hydro_pump_fail_2', 'sim/custom/failures/hydro_pump_fail_3',
+    'sim/custom/failures/hydro_elec_fail_2', 'sim/custom/failures/hydro_elec_fail_3',
+    -- Misc / avionics / fuel / KSKV / ABSU / radio / TKS
+    'sim/custom/failures/diss_fail', 'sim/custom/failures/nvu_fail', 'sim/custom/failures/radar_fail',
+    'sim/custom/failures/rsbn_fail', 'sim/custom/failures/taws_fail',
+    'sim/custom/failures/acs1_fail', 'sim/custom/failures/acs2_fail', 'sim/custom/failures/acs3_fail',
+    'sim/custom/failures/agr_fail', 'sim/custom/failures/bkk_fail',
+    'sim/custom/failures/pitot1', 'sim/custom/failures/pitot2', 'sim/custom/failures/static1', 'sim/custom/failures/static2',
+    'sim/custom/failures/mgv_fail', 'sim/custom/failures/rv1_fail', 'sim/custom/failures/rv2_fail',
+    'sim/custom/failures/AOA', 'sim/custom/failures/uvid15_fail',
+    'sim/operation/failures/rel_ss_alt', 'sim/operation/failures/rel_cop_alt', 'sim/operation/failures/rel_ss_tsi',
+    'sim/operation/failures/rel_adc_comp', 'sim/operation/failures/rel_ss_ahz', 'sim/operation/failures/rel_cop_ahz',
+    'sim/operation/failures/rel_stall_warn', 'sim/operation/failures/rel_ss_vvi', 'sim/operation/failures/rel_cop_vvi',
+    'sim/custom/failures/fuel_porc_fail', 'sim/custom/failures/fuel_auto_fail', 'sim/custom/failures/fuel_level_fail',
+    'sim/custom/failures/fuel_pump_2l_fail', 'sim/custom/failures/fuel_pump_2r_fail',
+    'sim/custom/failures/fuel_pump_3l_fail', 'sim/custom/failures/fuel_pump_3r_fail',
+    'sim/custom/failures/fuel_pump_1_fail', 'sim/custom/failures/fuel_pump_4_fail',
+    'sim/custom/failures/fuel_meter_2l_fail', 'sim/custom/failures/fuel_meter_2r_fail',
+    'sim/custom/failures/fuel_meter_3l_fail', 'sim/custom/failures/fuel_meter_3r_fail',
+    'sim/custom/failures/fuel_meter_1_fail', 'sim/custom/failures/fuel_meter_4_fail', 'sim/custom/failures/fuel_meter_summ_fail',
+    'sim/custom/failures/airbleed_1', 'sim/custom/failures/airbleed_2', 'sim/custom/failures/airbleed_3',
+    'sim/custom/failures/psvp_fail_left', 'sim/custom/failures/psvp_fail_right',
+    'sim/custom/failures/tth_left_fail', 'sim/custom/failures/tth_right_fail', 'sim/custom/failures/sard_valve_fail',
+    'sim/custom/failures/absu_ra56_roll_fail', 'sim/custom/failures/absu_ra56_pitch_fail', 'sim/custom/failures/absu_ra56_yaw_fail',
+    'sim/custom/failures/absu_at1_fail', 'sim/custom/failures/absu_at2_fail',
+    'sim/custom/failures/absu_damp_roll_fail', 'sim/custom/failures/absu_damp_pitch_fail', 'sim/custom/failures/absu_damp_yaw_fail',
+    'sim/custom/failures/absu_contr_roll_fail', 'sim/custom/failures/absu_contr_pitch_fail',
+    'sim/custom/failures/absu_calc_toga_fail', 'sim/custom/failures/absu_calc_roll_fail', 'sim/custom/failures/absu_calc_pitch_fail',
+    'sim/operation/failures/rel_adf1', 'sim/operation/failures/rel_adf2',
+    'sim/custom/failures/nav1_fail', 'sim/custom/failures/nav2_fail',
+    'sim/custom/failures/dme1_fail', 'sim/custom/failures/dme2_fail', 'sim/custom/failures/mrp_fail',
+    'sim/operation/failures/rel_ss_dgy', 'sim/operation/failures/rel_cop_dgy',
+    'sim/custom/failures/tks_km1_fail', 'sim/custom/failures/tks_km2_fail',
+    'sim/custom/failures/tks_bgmk1_fail', 'sim/custom/failures/tks_bgmk2_fail',
+  }
+  function B.repairAll()
+    put('sim/custom/port/repair_all', 0, 0)
+    for _, ref in ipairs(ALL_FAILURE_REFS) do
+      if R.handle(ref) then put(ref, 0, 0) end
+    end
+    if R.handle('sim/custom/eng/apu_oil_q') then put('sim/custom/eng/apu_oil_q', 0, 1) end
+    R.log(1, 'repair_all: cleared all system failures')
+  end
   function B.pre(dt)
+    if get('sim/custom/port/repair_all') >= 0.5 then B.repairAll() end
     holdTick()
     B.trimIn()
     if cfg.absu == 'native' then AN.pre() end
@@ -895,6 +999,61 @@ return function(R)
         put('sim/flightmodel2/gear/tire_rotation_angle_deg', g, wheelAng[g])
         R.zout(TK[g].smoke, (truckTouch[g] and comp[g] <= 0 and gs > 20 and not spunUp) and 1 or 0)
       end
+      local onGnd = aget('A:SIM ON GROUND', 'bool') > 0.5
+      local g = aget('A:G FORCE', 'gforce')
+      if g == 0 and onGnd then g = 1.0 end
+      g = clamp(g, -1.0, 3.5)
+      local iasKt = max(0, aget('A:AIRSPEED INDICATED', 'knots'))
+      local wtKg = aget('A:TOTAL WEIGHT', 'kilograms')
+      local wtFac = (wtKg > 1000) and clamp(wtKg / 78000, 0.78, 1.25) or 1.0
+      local spo = clamp(max(get('sim/flightmodel/controls/wing1l_spo1def'), get('sim/flightmodel/controls/wing2l_spo2def')) / 45, 0, 1)
+      local compM = 0.5 * (comp[1] + comp[2])
+      local qFrac = clamp((iasKt / 138) ^ 2, 0, 1)
+      local gearUnload = (compM > 0.001) and clamp(1 - compM / 0.34, 0, 1) or 0
+      local liftFrac = onGnd and clamp(qFrac * max(0.22, gearUnload), 0, 0.92) or 1.0
+      -- On the ground, upward G spikes come from wheel/runway impact rather than wing lift, so ground aerodynamic lift stays at 1 G while impact G throws the wingtips downward by inertia.
+      local liftG = onGnd and 1.0 or g
+      local gndInert = onGnd and (-0.25 * (g - 1.0)) or 0
+      local deflTarget = -1.30 - 0.22 * g + gndInert + 0.92 * liftFrac * liftG * wtFac * (1 - 0.16 * spo)
+      local wf = B.wf
+      if not wf then
+        wf = { x = deflTarget, v = 0, prevGnd = onGnd, lastAirVs = 0, ph1 = 0, ph2 = 0 }
+        B.wf = wf
+      end
+      local dtw = (dt and dt > 0) and min(dt, 0.1) or 0
+      if dtw > 0 then
+        local vsMs = aget('A:VERTICAL SPEED', 'meters per second')
+        if not onGnd then
+          wf.lastAirVs = wf.lastAirVs + (min(0, vsMs) - wf.lastAirVs) * min(1, dtw * 8)
+        elseif not wf.prevGnd and iasKt > 40 then
+          -- Touchdown wing whip impulse scaled by sink rate at main-gear contact
+          wf.v = wf.v - clamp(-wf.lastAirVs, 0.3, 4.0) * 3.0
+          wf.lastAirVs = 0
+        else
+          wf.lastAirVs = 0
+        end
+        wf.prevGnd = onGnd
+        -- Semi-implicit Euler (2 substeps when dt > 25 ms) for 2.35 Hz, zeta 0.28 first bending mode
+        local wn, zeta = 14.77, 0.28
+        local nSub = (dtw > 0.025) and 2 or 1
+        local h = dtw / nSub
+        for _ = 1, nSub do
+          local acc = wn * wn * (deflTarget - wf.x) - 2 * zeta * wn * wf.v
+          wf.v = wf.v + acc * h
+          wf.x = wf.x + wf.v * h
+        end
+        wf.ph1 = (wf.ph1 + dtw * (22 + gs * 0.68)) % (2 * pi)
+        wf.ph2 = (wf.ph2 + dtw * (37 + gs * 1.07)) % (2 * pi)
+      end
+      local shake = 0
+      if onGnd and gs > 1.5 then
+        local rollAmp = 0.032 * clamp((gs - 1.5) / 30, 0, 1) * (1 - 0.5 * liftFrac)
+        shake = rollAmp * (0.65 * math.sin(wf.ph1) + 0.35 * math.sin(wf.ph2))
+      elseif (not onGnd) and spo > 0.05 and iasKt > 100 then
+        local bufAmp = 0.028 * spo * clamp((iasKt - 100) / 140, 0, 1)
+        shake = bufAmp * (0.60 * math.sin(wf.ph1) + 0.40 * math.sin(wf.ph2))
+      end
+      put('sim/flightmodel2/wing/wing_tip_deflection_deg', 0, clamp(wf.x + shake, -2.3, 0.2))
     end
     -- Break down UTC seconds into hours / minutes / seconds for Felis clocks & KLN90
     local z = get('sim/time/zulu_time_sec')
@@ -1382,6 +1541,31 @@ return function(R)
     return clamp((n1 - m.idle) / ((m.top or 100) - m.idle), 0, 1) * 100
   end
   R.thrMapPct = B.thrMapPct  -- for the harness
+  -- Engine acceleration schedule.
+  local FCU_RATE = { v = { 34.5, 45, 55, 65 }, r = { 2.8, 4.5, 8, 11 } }  -- %/s by S
+  local FCU_TC = { v = { 34.5, 60, 85 }, s = { 1.5, 1.2, 1.0 } }
+  local FCU_AIR, FCU_KC, FCU_LEAD = 1.4, 1.0, 1.0
+  B.fcuS = {}
+  function B.fcuPct(n, pct, dt)
+    local m = cfg.thrMap
+    if cfg.fcu == false or not m then return pct end
+    local idle, top = m.idle, m.top or 100
+    local want = idle + clamp(pct, 0, 100) / 100 * (top - idle)
+    local n1 = aget('A:TURB ENG N1', 'percent', n)
+    local S = B.fcuS[n]
+    if not S or dt <= 0 or dt > 1 or aget('A:TURB ENG N2', 'percent', n) < 50 then B.fcuS[n] = n1; return pct end
+    if want > S and S < n1 then S = n1 end
+    if want > S then
+      local k = 1 + (FCU_AIR - 1) * airIdleW()
+      S = min(want, S + min(interp(FCU_RATE.v, FCU_RATE.r, S) * k, (want - S) * k / interp(FCU_TC.v, FCU_TC.s, S) + 0.05) * dt)
+    else
+      S = want
+    end
+    B.fcuS[n] = S
+    if S >= want then return pct end
+    local cmd = clamp(S + FCU_KC * (S - n1), idle, want + FCU_LEAD)
+    return clamp((cmd - idle) / (top - idle), 0, 1) * 100
+  end
   function B.thrMapRevPct(use, minLim)
     local m = cfg.thrMap
     if not m then return minLim * 100 * clamp(use, 0, 1) end
@@ -1544,6 +1728,7 @@ return function(R)
           key(IGN_EVT[n], ign > 0 and 2 or 0)
         end
         local noCut = (get('sim/operation/failures/rel_fuepmp' .. i) == 0)
+          and (get('sim/operation/failures/rel_engfai' .. i) ~= 6)
         local fuelIn = (get('sim/custom/start/fuel_in_' .. n) > 0.5)
         local litOrIgn = (ign == 1) or (get('sim/flightmodel2/engines/engine_is_burning_fuel', i) > 0.5)
         local allowFuel = (noCut and (fuelIn or litOrIgn)) and 1 or 0
@@ -1602,10 +1787,10 @@ return function(R)
         local rev = (get('sim/flightmodel/engine/ENGN_propmode', i) == 3)
         local pct
         -- An engine that is not burning gets no reverse: MSFS opened the reverse nozzle on the lever alone, so a cold aircraft moved its buckets and played the reverse sound.
-        if rev and aget('A:GENERAL ENG COMBUSTION', 'bool', n) <= 0.5 then pct = 0
-        elseif rev then pct = B.thrMapRevPct(use, minLim)
-        elseif n == 2 and revAny then pct = 0
-        else pct = B.thrMapPct(use) end
+        if rev and aget('A:GENERAL ENG COMBUSTION', 'bool', n) <= 0.5 then pct = 0; B.fcuS[n] = nil
+        elseif rev then pct = B.thrMapRevPct(use, minLim); B.fcuS[n] = nil
+        elseif n == 2 and revAny then pct = 0; B.fcuS[n] = nil
+        else pct = B.fcuPct(n, B.thrMapPct(use), dt) end
         pct = floor(pct * 10 + 0.5) / 10
         if changed('thro_pct_' .. n, pct) then
           setA('A:GENERAL ENG THROTTLE LEVER POSITION', 'percent', pct, n)
@@ -1732,17 +1917,22 @@ return function(R)
     end
     -- Flaps & slats
     if cfg.flaps ~= 'msfs' then
-      local flDeg = get('sim/flightmodel/controls/wing1l_fla1def')
-      local flIdx = flDeg < 7.5 and 0 or (flDeg < 21.5 and 1 or (flDeg < 32 and 2 or (flDeg < 40.5 and 3 or 4)))
+      local flDegL = get('sim/flightmodel/controls/wing1l_fla1def')
+      local flDegR = get('sim/flightmodel/controls/wing1r_fla1def')
+      local flDegMax = max(flDegL, flDegR)
+      local flIdx = flDegMax < 7.5 and 0 or (flDegMax < 21.5 and 1 or (flDegMax < 32 and 2 or (flDegMax < 40.5 and 3 or 4)))
       if changed('flap_idx', flIdx) then setA('A:FLAPS HANDLE INDEX', 'number', flIdx) end
-      local flPct = clamp(flDeg / 45, 0, 1) * 100
-      flPct = floor(flPct * 10 + 0.5) / 10
-      if changed('flap_pct', flPct) then
-        setA('A:TRAILING EDGE FLAPS LEFT PERCENT', 'percent', flPct)
-        setA('A:TRAILING EDGE FLAPS RIGHT PERCENT', 'percent', flPct)
+      local flPctL = floor(clamp(flDegL / 45, 0, 1) * 1000 + 0.5) / 10
+      local flPctR = floor(clamp(flDegR / 45, 0, 1) * 1000 + 0.5) / 10
+      -- Re-assert whenever MSFS' native flap actuator pulls a jammed/asymmetric surface back toward FLAPS HANDLE INDEX.
+      if changed('flap_pct_l', flPctL) or abs(aget('A:TRAILING EDGE FLAPS LEFT PERCENT', 'percent') - flPctL) > 0.3 then
+        setA('A:TRAILING EDGE FLAPS LEFT PERCENT', 'percent', flPctL)
+      end
+      if changed('flap_pct_r', flPctR) or abs(aget('A:TRAILING EDGE FLAPS RIGHT PERCENT', 'percent') - flPctR) > 0.3 then
+        setA('A:TRAILING EDGE FLAPS RIGHT PERCENT', 'percent', flPctR)
       end
       local slPct = floor(clamp(get('sim/flightmodel2/controls/slat1_deploy_ratio'), 0, 1) * 1000 + 0.5) / 10
-      if changed('slat_pct', slPct) then
+      if changed('slat_pct', slPct) or abs(aget('A:LEADING EDGE FLAPS LEFT PERCENT', 'percent') - slPct) > 0.3 then
         setA('A:LEADING EDGE FLAPS LEFT PERCENT', 'percent', slPct)
         setA('A:LEADING EDGE FLAPS RIGHT PERCENT', 'percent', slPct)
       end
@@ -2052,6 +2242,7 @@ return function(R)
     end
   end
   function B.resync(moved)
+    B.fcuS = {}  -- engine schedule restarts from N1 after a reposition or load
     -- ABSU bridge holder: after a reposition or load MSFS' attitude may have jumped.
     if B.AN then B.AN.resetHold(moved) end
     if moved then
@@ -2063,6 +2254,7 @@ return function(R)
       B.brkKeepR = nil
       B.gearEcho = nil
       B.gearSentT = nil
+      B.wf = nil
     end
     if moved and B.manSurf then
       B.manSurf.p, B.manSurf.r, B.manSurf.y, B.manSurf.spIn, B.manSurf.srIn = 0, 0, 0, 0, 0

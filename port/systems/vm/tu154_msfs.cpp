@@ -6,6 +6,7 @@
 #include <MSFS/MSFS_Events.h>
 #include <MSFS/MSFS_Flow.h>
 #include <MSFS/MSFS_IO.h>
+#include <MSFS/MSFS_CommBus.h>
 #ifndef __int64
 #define __int64 long long
 #endif
@@ -613,6 +614,43 @@ static int m_traffic(lua_State *S) {
   return 2;
 }
 static int m_gate(lua_State *S) { lua_pushinteger(S, gate); lua_pushinteger(S, flowLast); lua_pushinteger(S, flowSeq); return 3; }
+// KLN 90B navdata: the panel gauge's TU154_KLN.js answers the KLN's requests from the game's facility database.
+#define KB_N 64
+static char *kbQ[KB_N];
+static unsigned kbLen[KB_N];
+static int kbHead = 0, kbTail = 0, kbDrops = 0;
+static size_t kbBytes = 0;
+static bool kbReg = false;
+static void kb_cb(const char *buf, unsigned int size, void *) {
+  if (!buf || size == 0) return;
+  unsigned n = 0;
+  while (n < size && buf[n]) n++;  // the JS string arrives with its NUL
+  int next = (kbTail + 1) % KB_N;
+  if (n == 0 || n > (4u << 20) || next == kbHead || kbBytes + n > (16u << 20)) { kbDrops++; return; }
+  char *p = (char *)malloc(n);
+  if (!p) { kbDrops++; return; }
+  memcpy(p, buf, n);
+  kbQ[kbTail] = p; kbLen[kbTail] = n; kbTail = next; kbBytes += n;
+}
+static int m_bus_poll(lua_State *S) {
+  if (kbHead == kbTail) return 0;
+  char *p = kbQ[kbHead]; unsigned n = kbLen[kbHead];
+  kbQ[kbHead] = nullptr; kbHead = (kbHead + 1) % KB_N; kbBytes -= n;
+  lua_pushlstring(S, p, n);
+  free(p);
+  return 1;
+}
+static int m_bus_send(lua_State *S) {
+  size_t n = 0;
+  const char *m = luaL_checklstring(S, 1, &n);
+  if (!kbReg) {
+    kbReg = fsCommBusRegister("TU154_KLN_DB", kb_cb, nullptr);
+    lg("KLN navdata bus: TU154_KLN_DB %s", kbReg ? "registered" : "NOT registered");
+  }
+  lua_pushboolean(S, fsCommBusCall("TU154_KLN_ASK", m, (unsigned)n + 1, FsCommBusBroadcast_JS));
+  return 1;
+}
+static int m_bus_stats(lua_State *S) { lua_pushinteger(S, (kbTail - kbHead + KB_N) % KB_N); lua_pushinteger(S, kbDrops); return 2; }
 static const luaL_Reg msfslib[] = {
   {"unit", m_unit}, {"avar", m_avar}, {"aget", m_aget}, {"aset", m_aset}, {"evar", m_evar}, {"eget", m_eget},
   {"lvar", m_lvar}, {"lget", m_lget},
@@ -621,6 +659,7 @@ static const luaL_Reg msfslib[] = {
   {"exp_add", m_exp_add}, {"exp_run", m_exp_run}, {"imp_run", m_imp_run},
   {"rt", m_rt}, {"log", m_log}, {"clock", m_clock}, {"name", m_name}, {"mark", m_mark}, {"locator", m_locator},
   {"gate", m_gate}, {"pkget", m_pkget}, {"traffic_req", m_traffic_req}, {"traffic", m_traffic},
+  {"bus_poll", m_bus_poll}, {"bus_send", m_bus_send}, {"bus_stats", m_bus_stats},
   {nullptr, nullptr}
 };
 // Roots & log rotation
@@ -966,6 +1005,10 @@ extern "C" MSFS_CALLBACK void module_init(void) {
 }
 extern "C" MSFS_CALLBACK void module_deinit(void) {
   if (flowRegistered) fsFlowUnregisterAll();
+  if (kbReg) fsCommBusUnregisterAll();
+  kbReg = false;
+  while (kbHead != kbTail) { free(kbQ[kbHead]); kbQ[kbHead] = nullptr; kbHead = (kbHead + 1) % KB_N; }
+  kbBytes = 0;
   flowRegistered = false;
   if (hSC) { SimConnect_Close(hSC); hSC = 0; scOk = false; }
   lg("module_deinit");
@@ -1003,6 +1046,9 @@ static void sys_shutdown(const char *why, bool quick) {
   free(X); X = nullptr; nX = capX = 0;
   free(W); W = nullptr; nW = capW = 0;
   free(RD); RD = nullptr; nRD = capRD = 0; rdNonFinite = 0;
+  // KLN navdata messages still queued belong to the Lua state just closed
+  while (kbHead != kbTail) { free(kbQ[kbHead]); kbQ[kbHead] = nullptr; kbHead = (kbHead + 1) % KB_N; }
+  kbBytes = 0;
   pk_reset();
   refFrame = refTrace = LUA_NOREF;
   memset(watchBits, 0, sizeof(watchBits)); rHead = rCount = 0; memset(echo, 0, sizeof(echo));

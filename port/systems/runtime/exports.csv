@@ -284,6 +284,16 @@ TU_failures_engn_oil_qty_2,sim/custom/failures/engn_oil_qty_2,-1,inout,0,efb
 TU_failures_engn_oil_qty_3,sim/custom/failures/engn_oil_qty_3,-1,inout,0,efb
 TU_failures_failures_enabled,sim/custom/failures/failures_enabled,-1,inout,0,efb
 TU_failures_flap_fail_left,sim/custom/failures/flap_fail_left,-1,inout,0,efb
+TU_failures_flap_fail_right,sim/custom/failures/flap_fail_right,-1,inout,0,efb
+TU_failures_eng_stall_1,sim/operation/failures/rel_comsta0,-1,inout,0,efb
+TU_failures_eng_stall_2,sim/operation/failures/rel_comsta1,-1,inout,0,efb
+TU_failures_eng_stall_3,sim/operation/failures/rel_comsta2,-1,inout,0,efb
+TU_port_op_limits_enabled,sim/custom/port/op_limits_enabled,-1,inout,0,efb
+TU_port_wear_enabled,sim/custom/port/wear_enabled,-1,inout,0,efb
+TU_port_repair_all,sim/custom/port/repair_all,-1,inout,0,efb
+TU_EFB_SURGE_1,sim/custom/port/surge_bang_1,-1,out,0,surge
+TU_EFB_SURGE_2,sim/custom/port/surge_bang_2,-1,out,0,surge
+TU_EFB_SURGE_3,sim/custom/port/surge_bang_3,-1,out,0,surge
 TU_failures_pitot1,sim/custom/failures/pitot1,-1,inout,0,efb
 TU_failures_rio_fail,sim/custom/failures/rio_fail,-1,inout,0,efb
 TU_failures_rudder_fail,sim/custom/failures/rudder_fail,-1,inout,0,efb

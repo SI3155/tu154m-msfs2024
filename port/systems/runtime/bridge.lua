@@ -14,6 +14,8 @@ local EFB_PREF_FELIS = {
   { 'have_pedals', 'sim/custom/have_pedals',                      0 },
   { 'crew_vo',     'sim/custom/sounds/enable_crew_vo',            0 },
   { 'failures_en', 'sim/custom/failures/failures_enabled',        0 },
+  { 'op_limits',   'sim/custom/port/op_limits_enabled',           0 },
+  { 'wear_en',     'sim/custom/port/wear_enabled',                0 },
   { 'snd_master',  'sim/custom/sounds_voulme',                    0 },
   { 'apu_rt',      'sim/custom/failures/apu_runtime',             0 },
   { 'eng1_rt',     'sim/custom/failures/engine_runtime_1',        0 },
@@ -92,6 +94,8 @@ local R = {
 }
 _G.TU154RT = R
 R.rawopen = rawopen  -- for bindings files outside Felis' file system (ap_tune.txt)
+-- KLN 90B navdata from the game's database: comm bus to the panel gauge's TU154_KLN.js
+if rawget(_G, "msfs") and msfs.bus_send then _G.TU154_KLNBUS = { send = msfs.bus_send, poll = msfs.bus_poll } end
 local cfg = pdofile(PKG .. '/lua/config.lua')
 do
   local f = rawopen(WORK .. '/config.lua', 'rb')
@@ -335,6 +339,31 @@ local function boot()
   -- TAWS mode 1 on the barometric descent rate
   local tawsWarnFix = PKG .. '/fixes/main_panel/taws/taws_warn_logic.lua'
   if S.fileExists(tawsWarnFix) then fixes['main_panel/taws/taws_warn_logic.lua'] = devFile(tawsWarnFix) or tawsWarnFix end
+  -- Decoupled operational limits, wear/oil, and random failures
+  for _, rel in ipairs({
+    'engines_system/eng_fails.lua',
+    'engines_system/vibration_logic.lua',
+    'controls/control_fails.lua',
+    'electric_system/electric_fails.lua',
+    'antiice/antiice_fails.lua',
+    'apu_system/apu_logic.lua',
+    'apu_system/apu_fails.lua',
+    'brake_system/brake_system.lua',
+    'main_panel/misc_fails.lua',
+    'lights_system/light_fails.lua',
+    'hydro_system/hydro_fails.lua',
+    -- altimeters and SVS on the pressure altitude
+    'main_panel/svs.lua',
+    'main_panel/vbe_altimeter/vbe_altimeter.lua',
+    'main_panel/uvid_15fk.lua',
+    'main_panel/mech_aneroid.lua',
+    -- RSBN signal dropout & PPDA-P autonomous memory
+    'main_panel/rsbn/rsbn_logic.lua',
+    'main_panel/rsbn/rsbn_panel.lua',
+  }) do
+    local p = PKG .. '/fixes/' .. rel
+    if S.fileExists(p) then fixes[rel] = devFile(p) or p end
+  end
   S.COMPDIR = TU154_COMPDIR or (PKG .. '/components')
   S.prepare({
     felis = acfDir,
@@ -371,6 +400,10 @@ local function boot()
     S.cfg.nullFiles[#S.cfg.nullFiles + 1] = 'saved_state%.ini$'
   end
   R.loadEfbPrefs()
+  -- Default Random Failures to OFF on fresh installs (Felis dataref_creator_3 defaults to 1)
+  if not (R.prefsLoaded and R.prefsLoaded.failures_en) then
+    put('sim/custom/failures/failures_enabled', 0, 0)
+  end
   -- Initialize prop_mode & ENGN_propmode to forward (1)
   for i = 0, 2 do
     put('sim/flightmodel/engine/ENGN_propmode', i, 1)

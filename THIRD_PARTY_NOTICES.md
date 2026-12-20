@@ -18,7 +18,7 @@
   (`licenses/Lua-COPYRIGHT.txt`). Runs inside the WebAssembly systems module.
 - **@microsoft/msfs-sdk 2.1.1** (https://github.com/microsoft/msfs-avionics-mirror), Copyright (c) Microsoft
   Corporation (`licenses/msfs-sdk-LICENSE.txt`).
-  Bundled into `TU154_EFB_nav.js`.
+  Bundled into `TU154_EFB_nav.js` and `TU154_KLN.js`.
 - **Inter** typeface, Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter),
   SIL Open Font License 1.1 (`licenses/Inter-OFL.txt`).
 

@@ -26,6 +26,18 @@ function tu154Decode(v) {
     }
     return s;
 }
+// 8-bit feed text (window option text8, display_feed.lua putText8: the KLN fonts' symbols): code point per character, 6 per value, first lowest, 0 = end
+function tu154Decode8(v) {
+    let s = "";
+    v = Math.floor(v || 0);
+    while (v > 0) {
+        const c = v % 256;
+        if (c === 0) break;
+        s += String.fromCharCode(c);
+        v = Math.floor(v / 256);
+    }
+    return s;
+}
 // the images of the digit and gauge windows, loaded once (page path -> Image)
 const TU154_IMAGES = {};
 // Felis' colour multiplies white glyphs / images (drawText and drawTexture r, g, b, a).
@@ -166,6 +178,22 @@ class TU154Window {
                 ctx.fillRect(l, t, dw, dh);
             } else if (it.k === "ops") {
                 for (const o of g.vals[i] || []) {
+                    if (o.type === 4) {
+                        const im = TU154_IMAGES["images/" + w.tiles];
+                        if (!im || !im.complete) continue;
+                        ctx.globalAlpha = Math.min(1, tu154Split(o.col).k);
+                        for (let v of o.tiles) {
+                            const x = v % 512; v = Math.floor(v / 512);
+                            const y = v % 256; v = Math.floor(v / 256);
+                            const cx = v % 256; v = Math.floor(v / 256);
+                            const cy = v % 256; v = Math.floor(v / 256);
+                            const cw = v % 8, ch = Math.floor(v / 8);
+                            const [l, t, dw, dh] = rect(it.T, x, y, cw, ch);
+                            ctx.drawImage(im, cx, cy, cw, ch, l, t, dw, dh);
+                        }
+                        ctx.globalAlpha = 1;
+                        continue;
+                    }
                     if (o.type === 3) {
                         const [l, t, dw, dh] = rect(it.T, o.x, o.y, o.w, o.h);
                         const c = o.col;
@@ -201,6 +229,7 @@ class TU154Panel extends BaseInstrument {
         const paths = [];
         for (const w of TU154_WINDOWS) {
             if (w.img) paths.push(w.img);
+            if (w.tiles) paths.push("images/" + w.tiles);
             for (const it of w.items || []) {
                 if (it.img) paths.push(it.img);
                 for (const k in it.res || {}) if (it.res[k].img) paths.push(it.res[k].img);
@@ -232,16 +261,27 @@ class TU154Panel extends BaseInstrument {
         for (let n = 2; s.length === 7 * (n - 1); n++) s += tu154Decode(this.lvar(key + n));
         return s;
     }
-    // the drawTexture / drawText / drawRectangle calls of an ops item (display_feed.lua: _N, then _<j>_A, _X, _Y, _B, _C)
-    ops(pre) {
+    // an 8-bit feed text (text8 windows): key, going on in key2, key3 ... while the value before holds 6 characters
+    text8(key) {
+        let s = tu154Decode8(this.lvar(key));
+        for (let n = 2; s.length === 6 * (n - 1); n++) s += tu154Decode8(this.lvar(key + n));
+        return s;
+    }
+    ops(pre, t8, tiles) {
         const n = this.lvar(pre + "_N"), out = [];
         for (let j = 1; j <= n; j++) {
             const a = this.lvar(pre + "_" + j + "_A"), b = this.lvar(pre + "_" + j + "_B");
             const o = { type: a % 4, hash: Math.floor(a / 4), x: this.lvar(pre + "_" + j + "_X") / 16,
                 y: this.lvar(pre + "_" + j + "_Y") / 16, col: this.lvar(pre + "_" + j + "_C") >>> 0 };
-            if (o.type === 2) o.s = this.text(pre + "_" + j + "_B");
+            if (o.type === 2) o.s = t8 ? this.text8(pre + "_" + j + "_B") : this.text(pre + "_" + j + "_B");
             else { o.w = Math.floor(b / 65536) / 16; o.h = (b % 65536) / 16; }
             out.push(o);
+        }
+        const nt = tiles ? this.lvar(pre + "_MN") : 0;
+        if (nt > 0) {
+            const tl = [];
+            for (let k = 1; k <= nt; k++) tl.push(this.lvar(pre + "_M" + k));
+            out.splice(Math.min(out.length, this.lvar(pre + "_MJ")), 0, { type: 4, col: this.lvar(pre + "_MC") >>> 0, tiles: tl });
         }
         return out;
     }
@@ -271,7 +311,7 @@ class TU154Panel extends BaseInstrument {
                 const mask = [];
                 for (let n = 1; n <= Math.ceil(w.w.items.length / 24); n++) mask.push(this.lvar("TU_DSP_" + id + "_V" + (n > 1 ? n : "")));
                 const vals = w.w.items.map((it, i) => it.k === "tex" ? 0
-                    : it.k === "skip" ? 0 : it.k === "ops" ? this.ops("TU_DSP_" + id + "_" + (i + 1)) : this.lvar("TU_DSP_" + id + "_" + (i + 1)));
+                    : it.k === "skip" ? 0 : it.k === "ops" ? this.ops("TU_DSP_" + id + "_" + (i + 1), w.w.text8, w.w.tiles) : this.lvar("TU_DSP_" + id + "_" + (i + 1)));
                 const key = mask + "|" + JSON.stringify(vals);
                 if (key !== w.gkey) { w.gkey = key; w.g = { mask, vals }; w.paint(); }
                 continue;

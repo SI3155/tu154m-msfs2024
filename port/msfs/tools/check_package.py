@@ -155,6 +155,18 @@ def main():
                         errs.append(f"{vmat} roughnessFactor != 0.0")
             if "ASOBO_material_emissive" not in gl.get("extensionsUsed", []):
                 errs.append("TU154_INTERIOR.gltf extensionsUsed missing ASOBO_material_emissive")
+            occ_mats = [i for i, m in enumerate(gl["materials"]) if m.get("name") == "TU154_ENV_OCCLUDER_MAT"]
+            if len(occ_mats) != 1:
+                errs.append(f"TU154_INTERIOR.gltf: expected 1 TU154_ENV_OCCLUDER_MAT material, got {len(occ_mats)}")
+            else:
+                om = gl["materials"][occ_mats[0]]
+                if "ASOBO_material_environment_occluder" not in om.get("extensions", {}):
+                    errs.append("TU154_ENV_OCCLUDER_MAT missing ASOBO_material_environment_occluder extension")
+                occ_nodes = [n for n in gl["nodes"] if n.get("name") == "TU154_ENV_OCCLUDER" and "mesh" in n]
+                if len(occ_nodes) != 1:
+                    errs.append(f"TU154_INTERIOR.gltf: expected 1 TU154_ENV_OCCLUDER node, got {len(occ_nodes)}")
+            if "ASOBO_material_environment_occluder" not in gl.get("extensionsUsed", []):
+                errs.append("TU154_INTERIOR.gltf extensionsUsed missing ASOBO_material_environment_occluder")
     pcfg = open(os.path.join(COMMON, "panel", "panel.cfg"), encoding="utf-8").read()
     for vtex in ("TU154_PANEL", "$TU154_EFB_L", "$TU154_EFB_R"):
         if not re.search(rf"^\s*texture\s*=\s*{re.escape(vtex)}\s*$", pcfg, re.M):
@@ -185,8 +197,8 @@ def main():
             errs.append(f"missing tu154rt/lua/manifest.txt at {rtpath}")
     fx_refs = re.findall(r"#EffectFile:([A-Za-z0-9_]+)", scfg)
     n_ck = sum(1 for _ in csv.reader(open(os.path.join(ROOT, "port", "model", "lights", "lights_cockpit.csv"), encoding="utf-8"))) - 1
-    if len(fx_refs) != 32 + n_ck:
-        errs.append(f"expected {32 + n_ck} lightdef EffectFile entries (32 exterior + {n_ck} cockpit), got {len(fx_refs)}")
+    if len(fx_refs) != 38 + n_ck:
+        errs.append(f"expected {38 + n_ck} lightdef EffectFile entries (38 exterior + {n_ck} cockpit), got {len(fx_refs)}")
     fx_dir = os.path.join(COMMON, "effects")
     for fx in set(fx_refs):
         if not os.path.isfile(os.path.join(fx_dir, fx + ".fx")):

@@ -434,12 +434,12 @@ S.bind = bind
 -- SASL property API (globals)
 local localPropMT = { __index = {
   get = function(self) local x = self.v; if type(x) == 'function' then return x() end return x end,
-  set = function(self, x) self.v = x end,
+  set = function(self, x) self.v = x; self.value = x end,
   raw = function(self) return self.v end } }
 function isProperty(v) return type(v) == 'table' and v.__p end
 function createProperty(value)
   if isProperty(value) then return value end
-  return setmetatable({ __p = 1, v = value }, localPropMT)
+  return setmetatable({ __p = 1, v = value, value = value }, localPropMT)
 end
 function get(p)
   if type(p) == 'table' and p.__p then

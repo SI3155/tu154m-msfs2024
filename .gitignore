@@ -15,4 +15,7 @@ port/msfs/package/
 port/msfs/.texcache/
 port/msfs/cache/
 port/msfs/renders/
+port/msfs/vfx/src/_PackageInt/
+port/msfs/vfx/src/Packages/
+port/msfs/vfx/src/PackagesMetadata/
 release/

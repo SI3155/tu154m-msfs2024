@@ -82,7 +82,7 @@ def main():
             "APU_INN", "APU_OUT", "GPU_INN", "GPU_OUT", "INVERTERS", "AIR_NOISE", "SIREN_LONG", "LIGHTS_NOISE",
             "ACS_TICK", "COCKPIT_FAN", "RV5_TONE", "MARKER_OUT", "MARKER_MID", "MARKER_INN",
         }
-        oneshot_lv_prefixes = ("SW_", "WARN_", "VO_", "WV_", "FLAPS_HND", "GEAR_LVR", "PARK_", "GPU_START_", "GPU_STOP_", "MRP_BELL", "ENG_START_")
+        oneshot_lv_prefixes = ("SW_", "WARN_", "VO_", "WV_", "FLAPS_HND", "GEAR_LVR", "PARK_", "GPU_START_", "GPU_STOP_", "MRP_BELL", "ENG_START_", "ENG_SURGE_")
         cont = el.attrib.get("Continuous", "").lower()
         if we in looping_evs and cont != "true":
             errs.append(f"Looping sound {we} must set Continuous='true'")

@@ -53,6 +53,8 @@ return function(R)
       stbyExpS = -abs(leg.dist)
       stbyExpZpu = leg.zpu
     else
+      put(D_NS[ch], 0, 0)
+      put(D_NZ[ch], 0, 0)
       stbyCh = nil
       stbyExpS = nil
       stbyExpZpu = nil
@@ -136,6 +138,8 @@ return function(R)
       override = false
       lastCh = ch
       writeChannel(ch, legs[curLeg])
+      put(D_NS[ch], 0, 0)
+      put(D_NZ[ch], 0, 0)
       preloadStandby(alt, legs[curLeg + 1])
       ackSeq = seq
       return
@@ -173,6 +177,9 @@ return function(R)
         -- NVU channel flipped (nvu_logic.lua switched active channel at cur_S >= -dist_sel)
         local prevCh = lastCh
         lastCh = ch
+        -- Clear standby -(leg length) from newly active channel's next_S / next_Z (used as RSBN Sm / Zm on active channel)
+        put(D_NS[ch], 0, 0)
+        put(D_NZ[ch], 0, 0)
         if curLeg < #legs then
           curLeg = curLeg + 1
           if curLeg + 1 <= #legs then

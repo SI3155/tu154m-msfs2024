@@ -27,10 +27,20 @@ const {
   addTyreSmokeNodes,
   buildTyreSmokeXml,
 } = require(path.join(ROOT, "port", "msfs", "tools", "inject_tyresmoke.cjs"));
+const { addWingVapourNodes, buildWingVapourXml } = require(path.join(ROOT, "port", "msfs", "tools", "inject_wingvapour.cjs"));
+const { addSurgeVfxNodes, buildSurgeVfxXml, GUID_SURGE_FLAME } = require(path.join(ROOT, "port", "msfs", "tools", "inject_surge_vfx.cjs"));
+const { addHeatVfxNodes, buildHeatVfxXml } = require(path.join(ROOT, "port", "msfs", "tools", "inject_heat_vfx.cjs"));
 const {
   injectCockpitPbr,
   getCockpitPbrRawTextureSpec,
 } = require(path.join(ROOT, "port", "msfs", "tools", "inject_cockpit_pbr.cjs"));
+const {
+  injectExteriorPbr,
+  getExteriorPbrRawTextureSpec,
+} = require(path.join(ROOT, "port", "msfs", "tools", "inject_exterior_pbr.cjs"));
+const {
+  injectEnvOccluder,
+} = require(path.join(ROOT, "port", "msfs", "tools", "inject_env_occluder.cjs"));
 const {
   injectCockpitMesh,
 } = require(path.join(ROOT, "port", "msfs", "tools", "inject_cockpit_mesh.cjs"));
@@ -292,7 +302,7 @@ function optimizeInteriorRpn(xml) {
   });
   return { xml: out, langCompressed, idStripped };
 }
-function buildExteriorXml(extMeta, smokeMade) {
+function buildExteriorXml(extMeta, smokeMade, vapourMade, surgeMade, heatMade) {
   let xml = fs.readFileSync(path.join(EXT_OUT, "tu154_exterior.xml"), "utf8");
   xml = xml.replace(/<!--[\s\S]*?-->/, "<!-- Tupolev Tu-154M exterior model behavior -->");
   const IS_HANGAR = "(A:SIM ON GROUND, bool) 0.5 &lt; (A:AIRSPEED TRUE, knots) 5 &lt; and";
@@ -323,11 +333,11 @@ function buildExteriorXml(extMeta, smokeMade) {
     ],
     [
       "(L:1:TU_anim_wing_flx_left, number) -1 - 2.3 / 100 * 0 max 100 min",
-      `(L:1:TU_RT_state, number) 2 == if{ (L:1:TU_anim_wing_flx_left, number) } els{ ${IS_HANGAR} (A:SIM ON GROUND, bool) 0.5 &gt; or if{ 1.3 } els{ 0 } } -1 - 2.3 / 100 * 0 max 100 min`,
+      `(L:1:TU_RT_state, number) 2 == if{ (L:1:TU_anim_wing_flx_left, number) } els{ ${IS_HANGAR} (A:SIM ON GROUND, bool) 0.5 &gt; or if{ -0.25 } els{ 0.5 } } -1 - 2.3 / 100 * 0 max 100 min`,
     ],
     [
       "(L:1:TU_anim_wing_flx_right, number) -1 - 2.3 / 100 * 0 max 100 min",
-      `(L:1:TU_RT_state, number) 2 == if{ (L:1:TU_anim_wing_flx_right, number) } els{ ${IS_HANGAR} (A:SIM ON GROUND, bool) 0.5 &gt; or if{ 1.3 } els{ 0 } } -1 - 2.3 / 100 * 0 max 100 min`,
+      `(L:1:TU_RT_state, number) 2 == if{ (L:1:TU_anim_wing_flx_right, number) } els{ ${IS_HANGAR} (A:SIM ON GROUND, bool) 0.5 &gt; or if{ -0.25 } els{ 0.5 } } -1 - 2.3 / 100 * 0 max 100 min`,
     ],
   ];
   for (const [src, dst] of rtcFallbacks) {
@@ -335,6 +345,16 @@ function buildExteriorXml(extMeta, smokeMade) {
     if (!xml.includes(wrappedSrc)) throw new Error(`buildExteriorXml: expected ${wrappedSrc}`);
     xml = xml.replace(wrappedSrc, `<Code>${dst}</Code>`);
   }
+  // Scale exterior lamp emissives by time-of-day exposure (25% at night, 100% in daylight) so 3D lamp lenses stay visible in daylight without over-blooming at night.
+  let extLampScaled = 0;
+  xml = xml.replace(
+    /(<Component ID="EXE_C_EXL_LA_[^"]+" Node="[^"]+">\s*<Material>\s*<EmissiveFactor>\s*<Parameter>\s*<Code>)([^<]+)(<\/Code>)/g,
+    (_, pre, code, post) => {
+      extLampScaled++;
+      return `${pre}${code} (A:GLASSCOCKPIT AUTOMATIC BRIGHTNESS, percent over 100) 0 max 1 min 0.75 * 0.25 + *${post}`;
+    }
+  );
+  if (extLampScaled < 10) throw new Error(`buildExteriorXml: expected >=10 exterior lamp emissives, scaled ${extLampScaled}`);
   // Mirror emissive components for any chunked nodes if present
   const splitMap = new Map();
   for (const [parent, child] of (extMeta.split_chunks || [])) {
@@ -362,6 +382,22 @@ function buildExteriorXml(extMeta, smokeMade) {
     xml = xml.replace('<Behaviors Version="2">', `<Behaviors Version="2">\n${fx.includes}`);
     const idx = xml.lastIndexOf("</Behaviors>");
     xml = xml.slice(0, idx) + fx.components + "\n\t" + xml.slice(idx);
+  }
+  // Wing upper-surface condensation; needs the FX includes added with the tyre smoke above.
+  if (vapourMade && vapourMade.length > 0) {
+    if (!(smokeMade && smokeMade.length > 0)) throw new Error("buildExteriorXml: wing vapour needs the FX includes");
+    const idx = xml.lastIndexOf("</Behaviors>");
+    xml = xml.slice(0, idx) + buildWingVapourXml(vapourMade) + "\n\t" + xml.slice(idx);
+  }
+  if (surgeMade && surgeMade.length > 0) {
+    if (!(smokeMade && smokeMade.length > 0)) throw new Error("buildExteriorXml: surge VFX needs the FX includes");
+    const idx = xml.lastIndexOf("</Behaviors>");
+    xml = xml.slice(0, idx) + buildSurgeVfxXml(surgeMade) + "\n\t" + xml.slice(idx);
+  }
+  if (heatMade && heatMade.engines && heatMade.engines.length > 0) {
+    if (!(smokeMade && smokeMade.length > 0)) throw new Error("buildExteriorXml: heat VFX needs the FX includes");
+    const idx = xml.lastIndexOf("</Behaviors>");
+    xml = xml.slice(0, idx) + buildHeatVfxXml(heatMade) + "\n\t" + xml.slice(idx);
   }
   // Fan animation (3D blades + spinner only, no blur discs, 60 Hz native N1*225 deg/s + windmilling, all 3 engines)
   const fanVisOverrides = [
@@ -475,12 +511,33 @@ function writeLodFriend(dir) {
   fs.writeFileSync(path.join(dir, `${LOD_FRIEND}.gltf`), JSON.stringify(gltf));
   fs.writeFileSync(path.join(dir, `${LOD_FRIEND}.bin`), bin);
 }
-function buildInteriorXml(ckMeta, nvuRep, hitboxRedirects = []) {
+function buildInteriorXml(ckMeta, nvuRep, hitboxRedirects = [], klnSlot = null) {
   let xml = fs.readFileSync(path.join(CK_OUT, "tu154_interior.xml"), "utf8");
   // Clean comment header of internal notes
   xml = xml.replace(/<!--[\s\S]*?-->/, "<!-- Tupolev Tu-154M interior cockpit model behavior -->");
   // Remove leaked KLN90 toggle MouseRect on TCAS/ATC-2000 control unit screen mesh CKD_PN_19889
   xml = xml.replace(/\s*<Component ID="CKI_CKD_PN_19889" Node="CKD_PN_19889">[\s\S]*?<\/Component>/g, "");
+  // Restore positive +0.1 deg fine step on inner Map Angle dial (b0683; outer ring b0684 & knob b0685 stay +1 deg)
+  {
+    let mapFinePatched = 0;
+    xml = xml.replace(
+      /<Component ID="CKI_CK_C1R?_gauges_console_map_angle_b0683" Node="CK_C1R?_gauges_console_map_angle_b0683">[\s\S]*?<\/Component>/g,
+      (blk) => {
+        if (!blk.includes("-0.1 +") || !blk.includes("-0.1 -")) {
+          throw new Error("buildInteriorXml: unexpected Map Angle b0683 step code");
+        }
+        mapFinePatched++;
+        return blk
+          .replace(/-0\.1 \+/g, "0.1 +")
+          .replace(/-0\.1 -/g, "0.1 -")
+          .replace(/<TooltipID>console map angle<\/TooltipID>/g, "<TooltipID>console map angle (0.1 deg)</TooltipID>")
+          .replace(/'console map angle'/g, "'console map angle (0.1 deg)'");
+      }
+    );
+    if (mapFinePatched !== 2) {
+      throw new Error(`buildInteriorXml: patched ${mapFinePatched}/2 Map Angle fine dial components`);
+    }
+  }
   if (hitboxRedirects.length > 0) {
     const visLines = ['\t\t<Component ID="TU154_TRIM_HIT_VIS">'];
     for (const [srcNode, hitNode, langVar] of hitboxRedirects) {
@@ -535,6 +592,11 @@ function buildInteriorXml(ckMeta, nvuRep, hitboxRedirects = []) {
       `\t\t\t<Component ID="TU154_VIS_UNS_FRAME" Node="TU154_UNS_FRAME"><Visibility><Parameter><Code>${unsOn}</Code></Parameter></Visibility></Component>`,
       `\t\t\t<Component ID="TU154_VIS_ATTACH_GNS430" Node="ATTACH_GNS430"><Visibility><Parameter><Code>${gnsOn}</Code></Parameter></Visibility></Component>`,
     ];
+    // the KLN's slot (addAttachToggleAnims): in place only while the KLN is shown instead of the GNS 430 (gnsOn false)
+    if (klnSlot) navLines.push(
+      '\t\t\t<Animation Name="TU154_ANIM_KLN_SLOT" Guid="" Length="100" Type="Sim" TypeParam="AutoPlay">',
+      `\t\t\t\t<Parameter><Code>${gnsOn} if{ 0 } els{ 100 }</Code><Lag>0</Lag><Wrap>False</Wrap><Delta>False</Delta><BlendWeight>1.0</BlendWeight></Parameter>`,
+      "\t\t\t</Animation>");
     for (const s of nvuRep.staticNodes) {
       const langVar = s.isRus ? "TU_lang_hide_rus_objects" : "TU_lang_hide_eng_objects";
       navLines.push(
@@ -967,9 +1029,17 @@ function patchExteriorGltf(srcGltf, srcBin, dstGltf) {
   const eng2 = splitEng2Fan(gl, bin0);
   const surf = patchControlSurfaceAnims(gl, eng2.bin);
   const smokeMade = addTyreSmokeNodes(gl, surf.bin);
+  const vapourMade = addWingVapourNodes(gl);
+  const surgeMade = addSurgeVfxNodes(gl);
+  const heatMade = addHeatVfxNodes(gl);
   const lit = litMaterials(gl);
+  for (const m of gl.materials) {
+    if (!m.name || !m.name.startsWith("TU_LAMPS_") || !m.emissiveTexture) continue;
+    const s = m.name.startsWith("TU_LAMPS_LANDING_LIGHTS_SWITCH") ? 500 : 150;
+    m.emissiveFactor = [s, s, s];
+  }
   fs.writeFileSync(dstGltf, JSON.stringify(gl));
-  return { gl, bin: surf.bin, eng2, lit, smokeMade, wingDecals };
+  return { gl, bin: surf.bin, eng2, lit, smokeMade, vapourMade, surgeMade, heatMade, wingDecals };
 }
 const SCREEN_EMISSIVE = 1000;
 let SCREEN_NODES = [];
@@ -988,10 +1058,13 @@ function patchInteriorGltf(srcGltf) {
   for (const k of Object.keys(m)) if (k !== "name") delete m[k];
   // Screens: base 1000, scaled by time of day in the interior XML (screenEmissive).
   const mi = gl.materials.indexOf(m);
-  const tcasCtlNode = gl.nodes.find(n => n.name === "CKD_PN_19889");
-  if (tcasCtlNode && tcasCtlNode.mesh !== undefined) {
-    for (const p of gl.meshes[tcasCtlNode.mesh].primitives) p.material = mi;
+  // Felis panel faces the Dec 6 export made click boxes: CKD_PN_19889 TCAS control unit screen, CKD_PN_19723 KLN 90B screen.
+  for (const name of ["CKD_PN_19889", "CKD_PN_19723"]) {
+    const nd = gl.nodes.find(n => n.name === name);
+    if (nd && nd.mesh !== undefined) for (const p of gl.meshes[nd.mesh].primitives) p.material = mi;
   }
+  const gnsFace = gl.nodes.find(n => n.name === "CKD_PN_19996");
+  if (gnsFace) delete gnsFace.mesh;
   SCREEN_NODES = gl.nodes.filter(n => n.mesh !== undefined && gl.meshes[n.mesh].primitives.some(p => p.material === mi)).map(n => n.name);
   if (!SCREEN_NODES.length) throw new Error("TU154_INTERIOR.gltf: no node uses TU154_PANEL");
   Object.assign(m, {
@@ -1145,6 +1218,7 @@ function splitNvuBlock(gl, bin) {
   return rep;
 }
 // 2-keyframe hide/show animations on ATTACH_UNS1 & ATTACH_GNS430 so SIM_ATTACHMENT units retract cleanly below the console floor at 0.001 scale when switched off in EFB Settings.
+const KLN_SLOT_CHILD = "CKD_PN_19723";
 function addAttachToggleAnims(gl, bin) {
   const pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]);
   let out = pad(bin);
@@ -1161,9 +1235,18 @@ function addAttachToggleAnims(gl, bin) {
   gl.animations = gl.animations || [];
   const tAcc = addF32([0.0, 1.0], "SCALAR", [[0.0], [1.0]]);
   const sAcc = addF32([0.001, 0.001, 0.001, 1.0, 1.0, 1.0], "VEC3", [[0.001, 0.001, 0.001], [1.0, 1.0, 1.0]]);
+  const klnChild = gl.nodes.findIndex((x) => x.name === KLN_SLOT_CHILD);
+  const klnSlot = gl.nodes.findIndex((x) => (x.children || []).includes(klnChild));
+  if (klnChild < 0 || klnSlot < 0) throw new Error("addAttachToggleAnims: KLN slot node not found");
+  const ks = gl.nodes[klnSlot];
+  if (ks.rotation || ks.scale || ks.matrix || ks.mesh !== undefined || gl.nodes.some((x) => (x.children || []).includes(klnSlot)))
+    throw new Error("addAttachToggleAnims: KLN slot node " + ks.name + " is not a plain root group");
+  if (gl.animations.some((a) => a.channels.some((c) => c.target.node === klnSlot)))
+    throw new Error("addAttachToggleAnims: KLN slot node " + ks.name + " is already animated");
   for (const [nodeName, animName] of [
     ["ATTACH_UNS1", "TU154_ANIM_ATTACH_UNS1"],
     ["ATTACH_GNS430", "TU154_ANIM_ATTACH_GNS430"],
+    [ks.name, "TU154_ANIM_KLN_SLOT"],
   ]) {
     const ni = gl.nodes.findIndex((x) => x.name === nodeName);
     if (ni < 0) throw new Error("addAttachToggleAnims: missing " + nodeName);
@@ -1186,7 +1269,7 @@ function addAttachToggleAnims(gl, bin) {
     });
   }
   gl.buffers[0].byteLength = out.length;
-  return { bin: out };
+  return { bin: out, klnSlot: ks.name };
 }
 // Mounting frame round the UNS-1.
 function addUnsFrame(gl, bin) {
@@ -1589,8 +1672,16 @@ function addTrimmedHitboxes(gl, bin) {
   }
   return { bin: curBin, redirects, summary };
 }
-// Standby magnetic compass KI-13: Felis models its liquid-filled glass bowl as a 22 mm sphere (outer and inner faces, 992 triangles of CKS_GL round 0 / -1.1801 / 21.5598).
-const KI13_BOWL = { c: [0, -1.1801, 21.5598], r: 0.03, windowZ: 0.004 };
+function assertSharedVertexStretch(gl, label) {
+  const bad = [];
+  gl.meshes.forEach((m, mi) => {
+    if (m.primitives.length < 2) return;
+    const keys = new Set(m.primitives.map(p => { const a = gl.accessors[p.attributes.POSITION]; return a.bufferView + ":" + (a.byteOffset || 0) + ":" + a.count; }));
+    if (keys.size > 1) bad.push((m.name || mi) + " (" + keys.size + " stretches)");
+  });
+  if (bad.length) throw new Error(label + ": meshes with primitives on different vertex stretches: " + bad.join(", "));
+}
+const KI13_BOWL = { c: [0, -1.1801, 21.5598], r: 0.03, winMaxAbsY: 0.0115, winMaxAzRad: Math.PI / 3, bezelUv16: [9345, 14789] };
 function splitCompassBowl(gl, bin) {
   const node = gl.nodes.find(n => n.name === "CKS_GL");
   if (!node || node.mesh === undefined) throw new Error("splitCompassBowl: CKS_GL not found");
@@ -1603,26 +1694,46 @@ function splitCompassBowl(gl, bin) {
   const ex = (prim.extras && prim.extras.ASOBO_primitive) || {};
   if (ex.BaseVertexIndex || ex.StartIndex) throw new Error("splitCompassBowl: CKS_GL primitive is packed");
   const ps = pbv.byteStride || 12, p0 = (pbv.byteOffset || 0) + (pa.byteOffset || 0), i0 = (ibv.byteOffset || 0) + (ia.byteOffset || 0);
+  if (ps !== 36) throw new Error("splitCompassBowl: expected 36-byte VTX stride, got " + ps);
+  const attrLayout = [["POSITION", 0], ["TANGENT", 12], ["NORMAL", 16], ["TEXCOORD_0", 20], ["TEXCOORD_1", 24], ["COLOR_0", 28]];
+  for (const [k, rel] of attrLayout) {
+    const a = gl.accessors[prim.attributes[k]];
+    if (!a || a.bufferView !== pa.bufferView || (a.byteOffset || 0) - (pa.byteOffset || 0) !== rel) {
+      throw new Error(`splitCompassBowl: unexpected VTX attribute layout for ${k}`);
+    }
+  }
   const P = (v) => [0, 1, 2].map(c => bin.readFloatLE(p0 + v * ps + c * 4));
   const keep = [], win = [], cas = [];
+  let bowlTris = 0, innerWin = 0;
   for (let k = 0; k < ia.count; k += 3) {
     const t = [0, 1, 2].map(q => bin.readUInt16LE(i0 + (k + q) * 2));
-    const c = [0, 1, 2].map(ax => (P(t[0])[ax] + P(t[1])[ax] + P(t[2])[ax]) / 3);
+    const p = t.map(P);
+    const c = [0, 1, 2].map(ax => (p[0][ax] + p[1][ax] + p[2][ax]) / 3);
     const B = KI13_BOWL;
-    if (Math.hypot(c[0] - B.c[0], c[1] - B.c[1], c[2] - B.c[2]) >= B.r) keep.push(...t);
-    else (c[2] < B.c[2] + B.windowZ ? win : cas).push(...t);
+    const d = [c[0] - B.c[0], c[1] - B.c[1], c[2] - B.c[2]];
+    if (Math.hypot(d[0], d[1], d[2]) >= B.r) { keep.push(...t); continue; }
+    bowlTris++;
+    const e1 = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]];
+    const e2 = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
+    const gn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const gdot = gn[0] * d[0] + gn[1] * d[1] + gn[2] * d[2];
+    const isWindow = Math.abs(d[1]) < B.winMaxAbsY && Math.abs(Math.atan2(d[0], -d[2])) < B.winMaxAzRad;
+    if (gdot < 0) (isWindow ? win : cas).push(...t);
+    else { if (isWindow) innerWin++; else cas.push(...t); }
   }
-  const nb = (win.length + cas.length) / 3;
-  if (nb < 900 || nb > 1100) throw new Error("splitCompassBowl: " + nb + " bowl triangles (expected ~992)");
+  if (bowlTris < 900 || bowlTris > 1100) throw new Error("splitCompassBowl: " + bowlTris + " bowl triangles (expected ~992)");
+  if (win.length / 3 !== 64 || cas.length / 3 !== 928 || innerWin !== 0) {
+    throw new Error(`splitCompassBowl: unexpected split win=${win.length / 3} cas=${cas.length / 3} innerWin=${innerWin} (expected 64/928/0)`);
+  }
   const src = gl.materials.find(m => m.name === "TU_CK_COCKPIT_GLASS");
-  const newMat = (name, pbr, alphaMode) => {
-    const m = JSON.parse(JSON.stringify(src));
-    m.name = name; m.pbrMetallicRoughness = pbr; m.alphaMode = alphaMode;
-    gl.materials.push(m);
-    return gl.materials.length - 1;
-  };
-  const mWin = newMat("TU_CK_COMPASS_WINDOW", { baseColorFactor: [0.70, 0.66, 0.55, 0.15], metallicFactor: 0, roughnessFactor: 0.05 }, "BLEND");
-  const mCase = newMat("TU_CK_COMPASS_CASE", { baseColorFactor: [0.025, 0.025, 0.025, 1], metallicFactor: 0, roughnessFactor: 0.5 }, "OPAQUE");
+  const mCase = gl.materials.findIndex(m => m.name === "TU_CK_COCKPIT_1");
+  if (mCase < 0) throw new Error("splitCompassBowl: TU_CK_COCKPIT_1 not found");
+  const winMat = JSON.parse(JSON.stringify(src));
+  winMat.name = "TU_CK_COMPASS_WINDOW";
+  winMat.pbrMetallicRoughness = { baseColorFactor: [0.06, 0.08, 0.07, 0.12], metallicFactor: 0, roughnessFactor: 0.06 };
+  winMat.alphaMode = "BLEND";
+  gl.materials.push(winMat);
+  const mWin = gl.materials.length - 1;
   const pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]);
   let out = pad(bin);
   const idxAcc = (arr) => {
@@ -1633,19 +1744,71 @@ function splitCompassBowl(gl, bin) {
     gl.accessors.push({ bufferView: gl.bufferViews.length - 1, componentType: 5123, count: arr.length, type: "SCALAR" });
     return gl.accessors.length - 1;
   };
-  const addPrim = (arr, mat) => {
-    const bp = JSON.parse(JSON.stringify(prim));
-    bp.indices = idxAcc(arr);
-    bp.material = mat;
-    if (bp.extras && bp.extras.ASOBO_primitive) bp.extras.ASOBO_primitive.PrimitiveCount = arr.length / 3;
-    return bp;
-  };
-  const pWin = addPrim(win, mWin), pCase = addPrim(cas, mCase);
+  // Clone housing vertices into a dedicated 36-byte VTX buffer with bezel matte-black UVs (leaving CKS_GL's shared VB intact).
+  const vMap = new Map(), casRemap = [], casChunks = [];
+  const pMin = [Infinity, Infinity, Infinity], pMax = [-Infinity, -Infinity, -Infinity];
+  for (const oldV of cas) {
+    let nv = vMap.get(oldV);
+    if (nv === undefined) {
+      nv = vMap.size;
+      vMap.set(oldV, nv);
+      const chunk = Buffer.from(bin.subarray(p0 + oldV * ps, p0 + (oldV + 1) * ps));
+      for (let ax = 0; ax < 3; ax++) {
+        const val = chunk.readFloatLE(ax * 4);
+        if (val < pMin[ax]) pMin[ax] = val;
+        if (val > pMax[ax]) pMax[ax] = val;
+      }
+      chunk.writeInt16LE(KI13_BOWL.bezelUv16[0], 20);
+      chunk.writeInt16LE(KI13_BOWL.bezelUv16[1], 22);
+      chunk.writeInt16LE(KI13_BOWL.bezelUv16[0], 24);
+      chunk.writeInt16LE(KI13_BOWL.bezelUv16[1], 26);
+      casChunks.push(chunk);
+    }
+    casRemap.push(nv);
+  }
+  const casVb = Buffer.concat(casChunks);
+  const casVbBv = gl.bufferViews.length;
+  gl.bufferViews.push({ buffer: 0, byteOffset: out.length, byteLength: casVb.length, byteStride: ps, target: 34962 });
+  out = pad(Buffer.concat([out, casVb]));
+  const casAttrs = {};
+  for (const [k, rel] of attrLayout) {
+    const origA = gl.accessors[prim.attributes[k]];
+    const na = { bufferView: casVbBv, byteOffset: rel, componentType: origA.componentType, count: vMap.size, type: origA.type };
+    if (origA.normalized) na.normalized = true;
+    if (k === "POSITION") { na.min = pMin; na.max = pMax; }
+    gl.accessors.push(na);
+    casAttrs[k] = gl.accessors.length - 1;
+  }
+  const pWin = JSON.parse(JSON.stringify(prim));
+  pWin.indices = idxAcc(win);
+  pWin.material = mWin;
+  if (pWin.extras && pWin.extras.ASOBO_primitive) pWin.extras.ASOBO_primitive.PrimitiveCount = win.length / 3;
+  const pCase = JSON.parse(JSON.stringify(prim));
+  pCase.attributes = casAttrs;
+  pCase.indices = idxAcc(casRemap);
+  pCase.material = mCase;
+  if (pCase.extras && pCase.extras.ASOBO_primitive) {
+    pCase.extras.ASOBO_primitive.PrimitiveCount = casRemap.length / 3;
+    pCase.extras.ASOBO_primitive.VertexCount = vMap.size;
+  }
   prim.indices = idxAcc(keep);
   if (prim.extras && prim.extras.ASOBO_primitive) prim.extras.ASOBO_primitive.PrimitiveCount = keep.length / 3;
-  mesh.primitives.push(pWin, pCase);
+  mesh.primitives.push(pWin);
+  const caseName = "CKS_GL_KI13_CASE";
+  if (gl.nodes.some(n => n.name === caseName)) throw new Error("splitCompassBowl: " + caseName + " already exists");
+  const caseMesh = gl.meshes.push({ name: caseName, primitives: [pCase] }) - 1;
+  const caseNode = gl.nodes.push({
+    name: caseName, mesh: caseMesh,
+    translation: node.translation, rotation: node.rotation, scale: node.scale,
+    extensions: { ASOBO_unique_id: { id: caseName } },
+  }) - 1;
+  for (const k of ["translation", "rotation", "scale"]) if (gl.nodes[caseNode][k] === undefined) delete gl.nodes[caseNode][k];
+  const ckIdx = gl.nodes.indexOf(node);
+  const ckParent = gl.nodes.find(n => (n.children || []).includes(ckIdx));
+  if (ckParent) ckParent.children.push(caseNode);
+  else gl.scenes[gl.scene || 0].nodes.push(caseNode);
   gl.buffers[0].byteLength = out.length;
-  return { bin: out, windowTris: win.length / 3, caseTris: cas.length / 3, glassTris: keep.length / 3 };
+  return { bin: out, windowTris: win.length / 3, caseTris: casRemap.length / 3, glassTris: keep.length / 3 };
 }
 function fixCompassClearances(gl, bin) {
   const RING_RE = /^CK_C1R?_gauges_compas_pkp_helper_course_[LR]_b01(?:72|87)$/;
@@ -1734,8 +1897,9 @@ function writeUnsPanel(panelDir) {
     "\t\t\t\t<Name>TU-154M</Name>",
     '\t\t\t\t<DefaultBasicOperatingWeight unit="pound">120957</DefaultBasicOperatingWeight>',
     "\t\t\t</Airframe>",
-    '\t\t\t<FlightPlanner id=""/>',
-    '\t\t\t<LNav index="0"/>',
+			'\t\t\t<FlightPlanner id=""/>',
+			// WTUns1 UnsNavPageStore subscribes to lnavdata_waypoint_distance_${lnavIndex} and lnav_xtk_${lnavIndex}, whereas LNavUtils.getEventBusTopicSuffix(0) publishes without "_0".
+			'\t\t\t<LNav index="1"/>',
     "\t\t\t<Sensors>",
     '\t\t\t\t<FuelFlowSensors fuel-system="new" fuel-flow-count="3">',
     '\t\t\t\t\t<FuelFlowSensor index="1" label="ENG1" fuel-line-index="22"/>',
@@ -2014,10 +2178,12 @@ function writeConfigs() {
     "",
   ].join("\n"));
   const wasmSnippet = fs.readFileSync(path.join(SYS_RT, "systems_cfg_wasm_system.txt"), "utf8").trim();
+  let lightIdx = 0;
   const lightsRaw = (fs.readFileSync(path.join(LIGHTS_DIR, "lights_systems_cfg.txt"), "utf8") + "\n" +
     fs.readFileSync(path.join(LIGHTS_DIR, "lights_cockpit_cfg.txt"), "utf8"))
     .split(/\r?\n/)
     .filter(l => !l.trim().startsWith(";"))
+    .map(l => l.replace(/^(\s*lightdef\.)\d+(\s*=)/, (_, p, s) => `${p}${lightIdx++}${s}`))
     .join("\n")
     .trim();
   fs.writeFileSync(path.join(cfgDir, "systems.cfg"), [
@@ -2349,7 +2515,7 @@ function writeLayoutAndManifest() {
     export_type: "Community",
     builder: "Microsoft Flight Simulator 2024",
     package_order_hint: "CUSTOM_SIMOBJECTS",
-    package_version: "1.0.3",
+    package_version: "1.0.4",
     minimum_game_version: "1.9.21",
     release_notes: { neutral: { LastUpdate: "", OlderHistory: "" } },
     total_package_size: String(totalBytes).padStart(20, "0"),
@@ -2383,6 +2549,8 @@ async function main() {
   const gpu3d = injectGpuIntoExteriorGltf(ext.gl, ext.bin);
   const aux3d = injectAuxIntoExteriorGltf(ext.gl, gpu3d.bin);
   const gnd3d = injectGroundIntoExteriorGltf(ext.gl, aux3d.bin);
+  const extPbr = injectExteriorPbr(ext.gl);
+  assertSharedVertexStretch(ext.gl, "TU154_LOD0");
   fs.writeFileSync(path.join(COMMON, "model", "TU154_LOD0.gltf"), JSON.stringify(ext.gl));
   fs.writeFileSync(path.join(COMMON, "model", "TU154_LOD0.bin"), gnd3d.bin);
   const ckGl = patchInteriorGltf(path.join(STAGE, "TU154_INTERIOR.gltf"));
@@ -2399,17 +2567,19 @@ async function main() {
   const compassClr = fixCompassClearances(ckGl, nvuRep.bin);
   const azs = injectAzsBreakers(ckGl, nvuRep.bin);
   const ckPbr = injectCockpitPbr(ckGl);
-  const extEmis = zeroEmissive(ext.gl, ext.lit, injectGroundIntoExteriorXml(injectAuxIntoExteriorXml(injectGpuIntoExteriorXml(buildExteriorXml(extMeta, ext.smokeMade)))), "TU154_EXT_UNLIT");
+  const extEmis = zeroEmissive(ext.gl, ext.lit, injectGroundIntoExteriorXml(injectAuxIntoExteriorXml(injectGpuIntoExteriorXml(buildExteriorXml(extMeta, ext.smokeMade, ext.vapourMade, ext.surgeMade, ext.heatMade)))), "TU154_EXT_UNLIT");
   fs.writeFileSync(path.join(COMMON, "model", "TU154.xml"), extEmis.xml);
-  const ckXml = buildInteriorXml(ckMeta, nvuRep, trimmedHits.redirects);
+  const ckXml = buildInteriorXml(ckMeta, nvuRep, trimmedHits.redirects, attAnims.klnSlot);
   const intXmlBuilt = injectMcpIntoInteriorXml(injectEfbIntoInteriorXml(ckXml.xml));
   const ckSplit = splitUnlitInteriorMaterials(ckGl, ckLit, intXmlBuilt);
   const langFold = foldStaticLangVisibility(ckGl, intXmlBuilt);
   const doorbellRep = injectDoorbellIntoInteriorXml(langFold.xml);
   const rpnOpt = optimizeInteriorRpn(doorbellRep.xml);
   const intXml0 = injectAzsBreakersIntoInteriorXml(rpnOpt.xml), mirrored = ckXml.mirrored;
+  const envOcc = injectEnvOccluder(ckGl, azs.bin);
+  assertSharedVertexStretch(ckGl, "TU154_INTERIOR");
   fs.writeFileSync(path.join(COMMON, "model", "TU154_INTERIOR.gltf"), JSON.stringify(ckGl));
-  fs.writeFileSync(path.join(COMMON, "model", "TU154_INTERIOR.bin"), azs.bin);
+  fs.writeFileSync(path.join(COMMON, "model", "TU154_INTERIOR.bin"), envOcc.bin);
   console.log(`lit materials: exterior ${extEmis.lit} (factor 1), interior ${ckSplit.lit} (factor 1000 + ASOBO_material_emissive); ` +
     `unlit split nodes: ${ckSplit.unlitNodes} (${ckSplit.unlitMats} mats, ${ckSplit.clonedMeshes} cloned meshes); ` +
     `lang vis folded: ENG=${langFold.foldedEng}, RUS=${langFold.foldedRus}; doorbell rings: CB=${doorbellRep.cbRings}, IE=${doorbellRep.ieRings}; ` +
@@ -2449,8 +2619,23 @@ async function main() {
   const texRep = await encodeTextures(
     path.join(COMMON, "texture"),
     STAGE,
-    [...getEfbRawTextureSpec(), ...getMcpRawTextureSpec(), ...getGpuRawTextureSpec(), ...getAuxRawTextureSpec(), ...getGroundRawTextureSpec(), ...getCockpitPbrRawTextureSpec()]
+    [...getEfbRawTextureSpec(), ...getMcpRawTextureSpec(), ...getGpuRawTextureSpec(), ...getAuxRawTextureSpec(), ...getGroundRawTextureSpec(), ...getCockpitPbrRawTextureSpec(), ...getExteriorPbrRawTextureSpec()]
   );
+  const VFX_OUT = path.join(ROOT, "port", "msfs", "vfx", "compiled");
+  for (const sub of ["VisualEffectLibs", "MaterialLibs"]) {
+    if (!fs.existsSync(path.join(VFX_OUT, sub))) throw new Error(`Missing compiled effects ${sub}: run port/msfs/vfx/compile_vfx.ps1`);
+    copyTree(path.join(VFX_OUT, sub), path.join(PKG, sub));
+  }
+  {
+    const { GUID_WINGVAPOUR } = require(path.join(ROOT, "port", "msfs", "tools", "inject_wingvapour.cjs"));
+    const dir = path.join(VFX_OUT, "VisualEffectLibs", "tu154m-port", "wingvapour");
+    const spbBufs = fs.readdirSync(dir).filter((n) => n.toLowerCase().endsWith(".spb")).map((n) => fs.readFileSync(path.join(dir, n)));
+    for (const guid of [GUID_WINGVAPOUR, GUID_SURGE_FLAME]) {
+      const h = guid.replace(/[{}-]/g, "");
+      const le = Buffer.from(h.slice(6, 8) + h.slice(4, 6) + h.slice(2, 4) + h.slice(0, 2) + h.slice(10, 12) + h.slice(8, 10) + h.slice(14, 16) + h.slice(12, 14) + h.slice(16), "hex");
+      if (!spbBufs.some((b) => b.includes(le))) throw new Error(`Compiled effects do not contain ${guid}: rerun port/msfs/vfx/compile_vfx.ps1`);
+    }
+  }
   // 6. layout.json + manifest.json
   const layRep = writeLayoutAndManifest();
   const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
@@ -2464,6 +2649,8 @@ async function main() {
     cockpit_mesh: ckMesh.stats,
     azs_breakers: azs.stats,
     cockpit_pbr: ckPbr,
+    exterior_pbr: extPbr,
+    env_occluder: envOcc.stats,
     nvu_block_swappable: {
       animatedNodes: nvuRep.dropNodes.length,
       staticNodes: nvuRep.staticNodes.length,

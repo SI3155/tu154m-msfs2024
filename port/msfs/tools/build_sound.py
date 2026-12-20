@@ -27,6 +27,8 @@ ASSETS = [
     ("tu154_eng_out_start", (CE_SND, "mce_out_starter_left.wav"), False, 1.8),
     ("tu154_eng_inn_rev", (CE_SND, "mce_inn_reverse.wav"), True, 0.0, True),
     ("tu154_eng_out_rev", (CE_SND, "mce_inn_reverse.wav"), True, 0.0, True),
+    ("tu154_surge_inn", (SYNTH_SND, "tu154_surge_inn.wav"), False, 0.0, True),
+    ("tu154_surge_out", (SYNTH_SND, "tu154_surge_out.wav"), False, 0.0, True),
     ("tu154_apu_inn", (CE_SND, "mce_inn_apu_left.wav"), True, 12.0, False, 0.0, 3500.0),
     ("tu154_apu_out", (CE_SND, "mce_out_apu_left.wav"), True, 8.5),
     # Ground & contact (GPL-3.0 CE long asphalt roll & crisp 44.1 kHz main/nose touchdown thumps)

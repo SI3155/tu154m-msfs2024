@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AssetPackage Version="0.1.0">
+	<ItemSettings>
+		<ContentType>MISC</ContentType>
+		<Title>tu154m-port-vfx</Title>
+		<Manufacturer>Tupolev</Manufacturer>
+		<Creator>Felis Tu-154M Community Port</Creator>
+	</ItemSettings>
+	<Flags>
+		<VisibleInStore>false</VisibleInStore>
+		<CanBeReferenced>false</CanBeReferenced>
+	</Flags>
+	<PackageOrderHint>CUSTOM_VFX</PackageOrderHint>
+	<AssetGroups>
+		<AssetGroup Name="ContentInfo">
+			<Type>ContentInfo</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageDefinitions\tu154m-port-vfx\ContentInfo</AssetDir>
+			<OutputDir>ContentInfo\tu154m-port-vfx\</OutputDir>
+		</AssetGroup>
+		<AssetGroup Name="VisualEffectLib">
+			<Type>VisualEffectLib</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\VisualEffectLibs\tu154m-port\wingvapour\</AssetDir>
+			<OutputDir>VisualEffectLibs\tu154m-port\wingvapour\</OutputDir>
+		</AssetGroup>
+		<AssetGroup Name="tu154m-port-vfx-materiallib">
+			<Type>MaterialLib</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\MaterialLibs\tu154m-port-vfx-materiallib\</AssetDir>
+			<OutputDir>MaterialLibs\tu154m-port-vfx-materiallib\</OutputDir>
+		</AssetGroup>
+	</AssetGroups>
+</AssetPackage>

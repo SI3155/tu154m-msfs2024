@@ -517,6 +517,14 @@ def build_definitions(manifest: dict):
             make_gain_rtpc("TU154_ENG_GAIN"),
         ],
     )
+    add_sfx(
+        "ENG_SURGE_INN", "tu154_surge_inn", "jetwhine_inside", loop=False, atten="inside_eng_cabin", base_db=10.5,
+        rtpcs=[make_gain_rtpc("TU154_ENG_GAIN")],
+    )
+    add_sfx(
+        "ENG_SURGE_OUT", "tu154_surge_out", "jetwhine_outside", loop=False, atten="outside_comb", base_db=5.0,
+        rtpcs=[make_gain_rtpc("TU154_ENG_GAIN")],
+    )
     for idx in (1, 2, 3):
         px, py, pz = eng_pos[idx]
         pos_attr = f'PositionX="{px:.2f}" PositionY="{py:.2f}" PositionZ="{pz:.2f}"'
@@ -554,6 +562,14 @@ def build_definitions(manifest: dict):
             f'    <Sound WwiseData="true" WwiseEvent="ENG_START_OUT" ViewPoint="Outside" Continuous="false" FadeOutType="1" FadeOutTime="0.30" FullScaleDistance="55" ConeHeading="0" CancelConeHeadingWhenInside="true" {pos_attr} SimVar="GENERAL ENG STARTER ACTIVE" Units="Bool" Index="{idx}">',
             '      <Range LowerBound="0.5"/>',
             f'      <WwiseRTPC SimVar="TURB ENG N2" Units="Percent" Index="{idx}" RTPCName="TU154_ENG_N2"/>',
+            '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
+            '    </Sound>',
+            f'    <Sound WwiseData="true" WwiseEvent="ENG_SURGE_INN" ViewPoint="Inside" Continuous="false" {pos_attr} LocalVarEX1="TU_EFB_SURGE_{idx}">',
+            '      <Range LowerBound="0.5"/>',
+            '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
+            '    </Sound>',
+            f'    <Sound WwiseData="true" WwiseEvent="ENG_SURGE_OUT" ViewPoint="Outside" Continuous="false" FullScaleDistance="140" ConeHeading="180" CancelConeHeadingWhenInside="true" {pos_attr} LocalVarEX1="TU_EFB_SURGE_{idx}">',
+            '      <Range LowerBound="0.5"/>',
             '      <WwiseRTPC LocalVarEX1="TU_EFB_ENG_GAIN" RTPCName="TU154_ENG_GAIN"/>',
             '    </Sound>',
         ])

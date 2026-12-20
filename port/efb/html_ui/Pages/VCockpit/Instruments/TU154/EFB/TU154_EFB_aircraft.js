@@ -4,6 +4,9 @@ function tu154AircraftApp(efb, host) {
   var curCat = "eng";
   var FAULTS = {
     eng: [
+      { lv: "TU_failures_eng_stall_1", en: "Eng #1 Compressor Surge", ru: "Помпаж двиг. #1", onVal: 6 },
+      { lv: "TU_failures_eng_stall_2", en: "Eng #2 Compressor Surge", ru: "Помпаж двиг. #2", onVal: 6 },
+      { lv: "TU_failures_eng_stall_3", en: "Eng #3 Compressor Surge", ru: "Помпаж двиг. #3", onVal: 6 },
       { lv: "TU_failures_apu_fail", en: "APU Failure", ru: "Отказ ВСУ" },
       { lv: "TU_failures_apu_start_fail", en: "APU Starter Fail", ru: "Отказ стартера ВСУ" },
       { lv: "TU_failures_apu_press_fail", en: "APU Bleed Air Fail", ru: "Отказ отбора ВСУ" },
@@ -22,6 +25,7 @@ function tu154AircraftApp(efb, host) {
       { lv: "TU_failures_ail_fail_left", en: "Left Aileron Jam", ru: "Отказ левого элерона" },
       { lv: "TU_failures_rudder_fail", en: "Rudder Failure", ru: "Отказ руля направления" },
       { lv: "TU_failures_flap_fail_left", en: "Left Flaps Failure", ru: "Отказ левых закрылков" },
+      { lv: "TU_failures_flap_fail_right", en: "Right Flaps Failure", ru: "Отказ правых закрылков" },
       { lv: "TU_failures_stab_eng_fail", en: "Stabilizer Mechanics", ru: "Отказ механики стаб." },
       { lv: "TU_failures_slats_fail", en: "Slats Failure", ru: "Отказ предкрылков" }
     ],
@@ -48,6 +52,9 @@ function tu154AircraftApp(efb, host) {
       '<div class="w2k-col" style="flex:0.96 1 0">' +
         '<div class="w2k-group">' +
           '<div class="w2k-group-title">' + t.grpWear + '</div>' +
+          '<div class="flt-top-bar" style="margin-bottom:6px">' +
+            '<div class="w2k-btn flt-act-btn" id="acWearToggle" data-input-group="TU154_EFB" style="flex:1 1 auto">' + t.btnWear + ': <span id="acWearVal" style="margin-left:6px">OFF</span></div>' +
+          '</div>' +
           barRow("acApu", t.apuRt) +
           barRow("acE1", t.eng1Rt) +
           barRow("acE2", t.eng2Rt) +
@@ -73,9 +80,10 @@ function tu154AircraftApp(efb, host) {
       '<div class="w2k-col" style="flex:1.04 1 0">' +
         '<div class="w2k-group" style="flex:1 1 auto;min-height:0">' +
           '<div class="w2k-group-title">' + t.grpFail + '</div>' +
-          '<div class="flt-top-bar" style="margin-bottom:6px">' +
-            '<div class="w2k-btn flt-act-btn" id="acFailMaster" data-input-group="TU154_EFB">' + t.btnRandFail + ': <span id="acFailMVal" style="margin-left:6px">OFF</span></div>' +
-            '<div class="bevel-in flt-id-chip" id="acActiveCnt">0 ACTIVE</div>' +
+          '<div class="flt-top-bar" style="margin-bottom:6px;gap:4px">' +
+            '<div class="w2k-btn flt-act-btn" id="acOpLimits" data-input-group="TU154_EFB" style="flex:1 1 0;padding:4px 6px;font-size:13px;white-space:nowrap">' + t.btnOpLimits + ': <span id="acOpLVal" style="margin-left:4px">OFF</span></div>' +
+            '<div class="w2k-btn flt-act-btn" id="acFailMaster" data-input-group="TU154_EFB" style="flex:1 1 0;padding:4px 6px;font-size:13px;white-space:nowrap">' + t.btnRandFail + ': <span id="acFailMVal" style="margin-left:4px">OFF</span></div>' +
+            '<div class="bevel-in flt-id-chip" id="acActiveCnt" style="flex:0 0 auto;white-space:nowrap">0 ACTIVE</div>' +
           '</div>' +
           '<div class="w2k-btn-pair" id="acCatTabs" style="margin-bottom:8px">' +
             '<div class="w2k-btn ld-preset" data-cat="eng" data-input-group="TU154_EFB">' + t.catEng + '</div>' +
@@ -94,14 +102,18 @@ function tu154AircraftApp(efb, host) {
   }
   efb.press(q("acServiceBtn"), function () {
     if (!onGroundStopped()) { efb.toast(t.toastNeedGnd); return; }
-    efb.setL("TU_failures_brake_runtime_left", 0);
-    efb.setL("TU_failures_brake_runtime_right", 0);
-    efb.setL("TU_failures_engn_oil_qty_1", 30);
-    efb.setL("TU_failures_engn_oil_qty_2", 30);
-    efb.setL("TU_failures_engn_oil_qty_3", 30);
-    efb.setL("TU_hydro_gs_qty_1", 55);
-    efb.setL("TU_hydro_gs_qty_2", 55);
-    efb.setL("TU_hydro_gs_qty_3", 49);
+    efb.setL("TU_failures_apu_runtime", 300 * 3600);
+    efb.setL("TU_failures_engine_runtime_1", 300 * 3600);
+    efb.setL("TU_failures_engine_runtime_2", 300 * 3600);
+    efb.setL("TU_failures_engine_runtime_3", 300 * 3600);
+    efb.setL("TU_failures_brake_runtime_left", 1);
+    efb.setL("TU_failures_brake_runtime_right", 1);
+    efb.setL("TU_failures_engn_oil_qty_1", 26.5);
+    efb.setL("TU_failures_engn_oil_qty_2", 26.5);
+    efb.setL("TU_failures_engn_oil_qty_3", 26.5);
+    efb.setL("TU_hydro_gs_qty_1", 58);
+    efb.setL("TU_hydro_gs_qty_2", 58);
+    efb.setL("TU_hydro_gs_qty_3", 45);
     efb.setL("TU_save_state", 1);
     efb.toast(t.toastServiced);
     update();
@@ -113,8 +125,21 @@ function tu154AircraftApp(efb, host) {
       var arr = FAULTS[cats[c]];
       for (var i = 0; i < arr.length; i++) efb.setL(arr[i].lv, 0);
     }
+    efb.setL("TU_port_repair_all", 1);
     efb.setL("TU_save_state", 1);
     efb.toast(t.toastRepaired);
+    update();
+  });
+  efb.press(q("acWearToggle"), function () {
+    efb.toggleL("TU_port_wear_enabled");
+    efb.saveGlobalPref("WEAR_OIL", efb.getL("TU_port_wear_enabled") >= 0.5 ? "1" : "0");
+    efb.setL("TU_save_state", 1);
+    update();
+  });
+  efb.press(q("acOpLimits"), function () {
+    efb.toggleL("TU_port_op_limits_enabled");
+    efb.saveGlobalPref("OP_LIMITS", efb.getL("TU_port_op_limits_enabled") >= 0.5 ? "1" : "0");
+    efb.setL("TU_save_state", 1);
     update();
   });
   efb.press(q("acFailMaster"), function () {
@@ -142,37 +167,45 @@ function tu154AircraftApp(efb, host) {
   }
   function update() {
     var isRu = efb.lang === "ru";
-    var apuH = efb.getL("TU_failures_apu_runtime");
-    var e1H = efb.getL("TU_failures_engine_runtime_1");
-    var e2H = efb.getL("TU_failures_engine_runtime_2");
-    var e3H = efb.getL("TU_failures_engine_runtime_3");
-    var bL = efb.getL("TU_failures_brake_runtime_left");
-    var bR = efb.getL("TU_failures_brake_runtime_right");
-    setBar("acApu", (apuH / 500) * 100, apuH.toFixed(1) + " h", false);
-    setBar("acE1", (e1H / 2000) * 100, e1H.toFixed(1) + " h", false);
-    setBar("acE2", (e2H / 2000) * 100, e2H.toFixed(1) + " h", false);
-    setBar("acE3", (e3H / 2000) * 100, e3H.toFixed(1) + " h", false);
-    setBar("acBrkL", bL, Math.round(bL) + "%", false);
-    setBar("acBrkR", bR, Math.round(bR) + "%", false);
+    var apuH = efb.getL("TU_failures_apu_runtime") / 3600;
+    var e1H = efb.getL("TU_failures_engine_runtime_1") / 3600;
+    var e2H = efb.getL("TU_failures_engine_runtime_2") / 3600;
+    var e3H = efb.getL("TU_failures_engine_runtime_3") / 3600;
+    var bLPct = efb.getL("TU_failures_brake_runtime_left") * 100;
+    var bRPct = efb.getL("TU_failures_brake_runtime_right") * 100;
+    setBar("acApu", (apuH / 320) * 100, apuH.toFixed(1) + " h", true);
+    setBar("acE1", (e1H / 320) * 100, e1H.toFixed(1) + " h", true);
+    setBar("acE2", (e2H / 320) * 100, e2H.toFixed(1) + " h", true);
+    setBar("acE3", (e3H / 320) * 100, e3H.toFixed(1) + " h", true);
+    setBar("acBrkL", bLPct, Math.round(bLPct) + "%", true);
+    setBar("acBrkR", bRPct, Math.round(bRPct) + "%", true);
     function fluidPct(lv, maxVal) {
       var v = efb.getL(lv);
       if (!(v > 0)) return 0;
       return Math.min(100, (v / maxVal) * 100);
     }
-    var o1 = fluidPct("TU_failures_engn_oil_qty_1", 30);
-    var o2 = fluidPct("TU_failures_engn_oil_qty_2", 30);
-    var o3 = fluidPct("TU_failures_engn_oil_qty_3", 30);
-    var h1 = fluidPct("TU_hydro_gs_qty_1", 55);
-    var h2 = fluidPct("TU_hydro_gs_qty_2", 55);
-    var h3 = fluidPct("TU_hydro_gs_qty_3", 49);
+    var o1 = fluidPct("TU_failures_engn_oil_qty_1", 26.5);
+    var o2 = fluidPct("TU_failures_engn_oil_qty_2", 26.5);
+    var o3 = fluidPct("TU_failures_engn_oil_qty_3", 26.5);
+    var h1 = fluidPct("TU_hydro_gs_qty_1", 58);
+    var h2 = fluidPct("TU_hydro_gs_qty_2", 58);
+    var h3 = fluidPct("TU_hydro_gs_qty_3", 45);
     setBar("acOil1", o1, Math.round(o1) + "%", true);
     setBar("acOil2", o2, Math.round(o2) + "%", true);
     setBar("acOil3", o3, Math.round(o3) + "%", true);
     setBar("acHyd1", h1, Math.round(h1) + "%", true);
     setBar("acHyd2", h2, Math.round(h2) + "%", true);
     setBar("acHyd3", h3, Math.round(h3) + "%", true);
+    var onTxt = efb.t().settings.btnOn;
+    var offTxt = efb.t().settings.btnOff;
+    var wearOn = efb.getL("TU_port_wear_enabled") >= 0.5;
+    q("acWearVal").textContent = wearOn ? onTxt : offTxt;
+    q("acWearToggle").classList.toggle("pushed", wearOn);
+    var opOn = efb.getL("TU_port_op_limits_enabled") >= 0.5;
+    q("acOpLVal").textContent = opOn ? onTxt : offTxt;
+    q("acOpLimits").classList.toggle("pushed", opOn);
     var randOn = efb.getL("TU_failures_failures_enabled") >= 0.5;
-    q("acFailMVal").textContent = randOn ? efb.t().settings.btnOn : efb.t().settings.btnOff;
+    q("acFailMVal").textContent = randOn ? onTxt : offTxt;
     q("acFailMaster").classList.toggle("pushed", randOn);
     for (var k = 0; k < catBtns.length; k++) {
       catBtns[k].classList.toggle("pushed", catBtns[k].getAttribute("data-cat") === curCat);
@@ -191,7 +224,7 @@ function tu154AircraftApp(efb, host) {
       var f = curList[i];
       var failed = efb.getL(f.lv) >= 0.5;
       fHtml +=
-        '<div class="cl-item-row' + (failed ? ' ac-failed' : '') + '" data-flv="' + f.lv + '" data-input-group="TU154_EFB">' +
+        '<div class="cl-item-row' + (failed ? ' ac-failed' : '') + '" data-flv="' + f.lv + '" data-onval="' + (f.onVal || 1) + '" data-input-group="TU154_EFB">' +
           '<span class="w2k-led ' + (failed ? 'bad' : 'ok') + '"></span>' +
           '<span class="cl-label">' + (isRu ? f.ru : f.en) + '</span>' +
           '<span class="w2k-state-tag ' + (failed ? 'bad' : 'ok') + '">' + (failed ? t.stFail : t.stOk) + '</span>' +
@@ -202,13 +235,20 @@ function tu154AircraftApp(efb, host) {
     for (var r = 0; r < fRows.length; r++) {
       (function (el) {
         var lv = el.getAttribute("data-flv");
+        var onVal = Number(el.getAttribute("data-onval")) || 1;
         efb.press(el, function () {
-          efb.toggleL(lv);
+          efb.setL(lv, efb.getL(lv) >= 0.5 ? 0 : onVal);
           update();
         });
       })(fRows[r]);
     }
-    efb.setStatus(t.sbPrefix + " " + totalActive + " " + t.activeTag + " | " + t.btnRandFail + ": " + (randOn ? "ON" : "OFF"), totalActive > 0);
+    efb.setStatus(
+      t.sbPrefix + " " + totalActive + " " + t.activeTag +
+      " | " + t.btnOpLimits + ": " + (opOn ? onTxt : offTxt) +
+      " | " + t.btnWear + ": " + (wearOn ? onTxt : offTxt) +
+      " | " + t.btnRandFail + ": " + (randOn ? onTxt : offTxt),
+      totalActive > 0
+    );
   }
   update();
   return { update: update };

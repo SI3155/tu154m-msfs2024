@@ -161,6 +161,7 @@ def parse(path):
                 st["enabled"] = True
             elif k in ("ATTR_cockpit", "ATTR_cockpit_region", "ATTR_cockpit_device"):
                 st["panel"] = True
+                st["manip"] = None  # X-Plane: the panel click replaces any manipulator (KLN screen after the throttle-all slider)
             elif k == "ATTR_no_cockpit":
                 st["panel"] = False
             elif k == "ATTR_solid_camera":

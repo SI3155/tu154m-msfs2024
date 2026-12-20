@@ -5043,7 +5043,7 @@ function WPTpage(types, mode, subpage)
 							filename = "KLN 90B Navdata/Stars/" .. string.sub(waypoint[1]["ident"], 1, 4) .. ".app"
 							name = "APP"
 						end
-						local file = io.open(filename, "r")
+						local file = KLNPROC_open(filename, "r")  -- tu154: procedures from the game
 						if file then
 							while true do
 								local line = file:read("*line")
@@ -5099,7 +5099,7 @@ function WPTpage(types, mode, subpage)
 						elseif run == 3 then
 							filename = "KLN 90B Navdata/Stars/" .. string.sub(waypoint[1]["ident"], 1, 4) .. ".apptrs"
 						end
-						file = io.open(filename, "r")
+						file = KLNPROC_open(filename, "r")  -- tu154: procedures from the game
 						if file then
 							while true do
 								local line = file:read("*line")
@@ -6487,10 +6487,10 @@ function WPTpage(types, mode, subpage)
 				end
 			end
 			function sorttable(name)
-				if name == 1 and values["sort"] == 0 then
+				if WPTlength < 2 then values["sort"] = name elseif name == 1 and values["sort"] ~= 1 then  -- tu154 fix: n < 2 never ends; re-sort after new records
 					heapsort(WPTlength, WPTtable, "name1")
 					values["sort"] = 1
-				elseif name == 0 and values["sort"] == 1 then
+				elseif name == 0 and values["sort"] ~= 0 then
 					heapsort(WPTlength, WPTtable, "ident")
 					values["sort"] = 0
 				end
@@ -6569,7 +6569,7 @@ function WPTpage(types, mode, subpage)
 				table2["length"] = length2
 				table2["num"] = table2[1]["num"]
 				-- here we return the position of the waypoint (for scanning) and the waypoints itself
-				return table2
+				if KLNDB_note then KLNDB_note(table2, ident, types, name, character, prevnext, lat, lon) end return table2  -- tu154: game navdata search
 			end
 			-- 1 for simply next, +-2 for exact until char
 			function nextWPT(page, types, prevnext)
@@ -6906,7 +6906,7 @@ function WPTpage(types, mode, subpage)
 						popy2 = get(popy)
 						power_knob = get(kln_power_knob)
 						-- checking aircraft power
-						power = power_knob * get(kln_power)
+						power = power_knob * get(kln_power) if KLNDB_frame then KLNDB_frame(power) end  -- tu154: game navdata feed
 						-- This is the power off page
 						if power == 0 then
 							if rpage ~=-6 then
@@ -15086,4 +15086,410 @@ function draw()
 	drawAll(Nav5Comp)
 	drawAll(APT3Comp)
 	drawAll(components2)
+end
+-- tu154 port: KLN 90B database from the game's navdata Felis reads "KLN 90B Navdata/*.txt", files made from X-Plane's apt.dat / earth_nav.dat; MSFS has none.
+do
+	local K = { q = {}, qn = 0, qi = 1, msg = nil, pos = 1, new = {}, nnew = 0, seen = {}, asked = {}, reqid = 0,
+		pend = {}, cur = nil, procs = {}, procOrder = {}, procAsk = {}, pb = nil, pbId = nil, cap = 40000, radius = 250, rla = nil, rlo = nil, rt = -1e9, inRefresh = false, lines = 0, merged = 0, dropped = 0, sent = 0 }
+	_G.TU154_KLNDB = K
+	local sub, find, fmt = string.sub, string.find, string.format
+	local PROCEXT = { sid = true, sidtrs = true, star = true, startrs = true, app = true, apptrs = true }
+	local function split(line)
+		local t, n, p = {}, 0, 1
+		while true do
+			local e = find(line, "|", p, true)
+			n = n + 1
+			if not e then t[n] = sub(line, p); return t end
+			t[n] = sub(line, p, e - 1)
+			p = e + 1
+		end
+	end
+	local function now() return get(sim_run_time) end
+	local function keyOf(r) return r.types .. r.ident .. fmt("%.2f,%.2f", r.lat, r.lon) end
+	local function addNew(r)
+		local k = keyOf(r)
+		if K.seen[k] then return end
+		K.seen[k] = true
+		K.nnew = K.nnew + 1
+		K.new[K.nnew] = r
+	end
+	local function endApt()
+		local a = K.cur
+		K.cur = nil
+		if not a then return end
+		if a.rec["RWYs"] == 0 then return end  -- nearestlist reads RWYtable[ident][1]: never add an airport without runways
+		table.sort(a.rw, function(x, y) return x["length"] > y["length"] end)
+		RWYtable[a.rec["ident"]] = a.rw
+		addNew(a.rec)
+	end
+	-- one input line
+	local function line(l)
+		K.lines = K.lines + 1
+		local c = sub(l, 1, 1)
+		local f = split(l)
+		if c == "R" or c == "F" then
+			local a = K.cur
+			if not a then return end
+			if c == "F" then
+				a.rec["freqlen"] = a.rec["freqlen"] + 1
+				a.rec["freqlist"][a.rec["freqlen"]] = makelength(f[2], 11, 0)
+				return
+			end
+			local r = {}
+			r["number1"] = makelength(f[2], 3, 0); r["heading"] = f[3]; r["ILS"] = f[4]; r["ILSfreq"] = f[5]
+			r["ILSheading"] = f[6]; r["lat"] = tonumber(f[7]); r["lon"] = tonumber(f[8]); r["elev"] = f[9]
+			r["GSangle"] = f[10]; r["Thrsheight"] = f[11]
+			r["number2"] = makelength(f[12], 3, 0); r["heading2"] = f[13]; r["ILS2"] = f[14]; r["ILSfreq2"] = f[15]
+			r["ILSheading2"] = f[16]; r["lat2"] = tonumber(f[17]); r["lon2"] = tonumber(f[18]); r["elev2"] = f[19]
+			r["GSangle2"] = f[20]; r["Thrsheight2"] = f[21]
+			r["length"] = tonumber(f[22]) or 0; r["surf"] = makelength(f[23], 3, 0); r["light"] = makelength(f[24], 1, 0)
+			a.rec["RWYs"] = a.rec["RWYs"] + 1
+			a.rw[a.rec["RWYs"]] = r
+			return
+		end
+		endApt()
+		if c == "A" then
+			local r = { types = 0, USR = 0 }
+			r["ident"] = makelength(f[2], 5, 0)
+			r["name1"], r["name2"] = namelines((string.gsub(f[3], "[/.]", " ")))
+			r["lat"] = tonumber(f[4]); r["lon"] = tonumber(f[5]); r["elev"] = f[6]
+			r["country"] = f[7] ~= "" and f[7] or " "; r["MLT"] = makelength(f[8] or "", 6, 0)
+			r["freqlen"] = 0; r["freqlist"] = {}; r["RWYs"] = 0
+			if r["lat"] and r["lon"] and not K.seen[keyOf(r)] then K.cur = { rec = r, rw = {} } end
+		elseif c == "V" then
+			local r = { types = 1, USR = 0 }
+			r["ident"] = makelength(f[2], 5, 0)
+			r["name1"], r["name2"] = namelines((string.gsub(f[3], "[/.]", " ")))
+			r["freq"] = f[4]; r["VORNDB"] = "1"; r["DME"] = tonumber(f[5]) or 0; r["range"] = tonumber(f[6]) or 130
+			r["lat"] = tonumber(f[7]); r["lon"] = tonumber(f[8]); r["elev"] = f[9]
+			r["country"] = f[10] ~= "" and f[10] or " "; r["magvar"] = tonumber(f[11]) or 0
+			if r["lat"] and r["lon"] then addNew(r) end
+		elseif c == "N" then
+			local r = { types = 2, USR = 0 }
+			r["ident"] = makelength(f[2], 5, 0)
+			r["name1"], r["name2"] = namelines((string.gsub(f[3], "[/.]", " ")))
+			r["freq"] = f[4]; r["VORNDB"] = "0"; r["DME"] = 0; r["range"] = tonumber(f[5]) or 50
+			r["lat"] = tonumber(f[6]); r["lon"] = tonumber(f[7]); r["elev"] = "0"
+			r["country"] = f[8] ~= "" and f[8] or " "
+			if r["lat"] and r["lon"] then addNew(r) end
+		elseif c == "I" then
+			local r = { types = 3, USR = 0, name1 = "ZZZZZ" }
+			r["ident"] = makelength(f[2], 5, 0)
+			r["lat"] = tonumber(f[3]); r["lon"] = tonumber(f[4]); r["country"] = f[5] ~= "" and f[5] or " "
+			if r["lat"] and r["lon"] then addNew(r) end
+		elseif c == "E" then
+			K.flush()
+			K.answered(tonumber(f[2]) or 0)
+		elseif c == "X" then
+			-- Felis' parser (5853-5895) needs "<name>,<name>,<fix>,<lat>,<lon>,<0|1>,": anything else is dropped here
+			local id, ext, l2 = f[2], f[3], f[4]
+			if PROCEXT[ext] and id and id ~= "" and l2 and find(l2, "^[%w]+,[%w]+,[%w]+,%-?[%d.]+,%-?[%d.]+,[01],$") then
+				if K.pbId ~= id then K.pb, K.pbId = {}, id end
+				local t = K.pb[ext]
+				if not t then t = {}; K.pb[ext] = t end
+				t[#t + 1] = l2
+			end
+		elseif c == "Z" then
+			local id = f[2]
+			if id and find(id, "^[%w]+$") then
+				K.flush()  -- the fixes' records first: createSIDSTAR looks them up
+				local d = (K.pbId == id and K.pb) or {}
+				K.pb, K.pbId = nil, nil
+				if not K.procs[id] then
+					K.procOrder[#K.procOrder + 1] = id
+					if #K.procOrder > 8 then K.procs[table.remove(K.procOrder, 1)] = nil end
+				end
+				K.procs[id] = d
+				K.procAsk[id] = nil
+				local s = values["SIDSTAR"]
+				if s and s["SID"] and string.gsub(s["ident"] or "", " +$", "") == id
+					and s["SID"]["num"] == 0 and s["STAR"]["num"] == 0 and s["APP"]["num"] == 0 then
+					s["ident"] = "     "  -- the page reads the files again (5830)
+				end
+			end
+		end
+	end
+	function KLNPROC_open(filename, mode)
+		local id, ext = string.match(filename or "", "^KLN 90B Navdata/%a+/(.-)%.(%a+)$")
+		if not id or not PROCEXT[ext] then return io.open(filename, mode) end
+		id = string.gsub(id, " +$", "")
+		local d = K.procs[id]
+		if d then
+			local t = d[ext]
+			if not t or #t == 0 then return nil end
+			local i = 0
+			return { read = function() i = i + 1; return t[i] end, close = function() end }
+		end
+		local bus = _G.TU154_KLNBUS
+		if bus and find(id, "^[%w]+$") and #id >= 2 then
+			local t = now()
+			if not K.procAsk[id] or t - K.procAsk[id] > 30 then
+				K.procAsk[id] = t
+				K.reqid = K.reqid + 1
+				K.sent = K.sent + 1
+				bus.send("T|" .. K.reqid .. "|" .. id)
+			end
+		end
+		return nil
+	end
+	-- drop the farthest database records when the table would pass the cap
+	local function trim(extra)
+		if WPTlength + extra <= K.cap then return end
+		local la, lo = get(LATin), get(LONin)  -- the aircraft, not the GPS fix: the database does not wait for one
+		local cosl = math.cos(math.rad(la))
+		local d = {}
+		for i = 1, WPTlength do
+			local r = WPTtable[i]
+			if r["USR"] == 0 and type(r["lat"]) == "number" then
+				local dx = (r["lon"] - lo) * cosl
+				if dx > 180 then dx = dx - 360 elseif dx < -180 then dx = dx + 360 end
+				local dy = r["lat"] - la
+				d[#d + 1] = dx * dx + dy * dy
+			end
+		end
+		if #d == 0 then return end
+		table.sort(d)
+		local lim = d[math.max(1, math.min(#d, math.floor(K.cap * 0.75) - extra))]
+		local out, n = {}, 0
+		for i = 1, WPTlength do
+			local r = WPTtable[i]
+			local keep = true
+			if r["USR"] == 0 and type(r["lat"]) == "number" then
+				local dx = (r["lon"] - lo) * cosl
+				if dx > 180 then dx = dx - 360 elseif dx < -180 then dx = dx + 360 end
+				local dy = r["lat"] - la
+				keep = dx * dx + dy * dy <= lim
+			end
+			if keep then n = n + 1; out[n] = r else K.seen[keyOf(r)] = nil; K.dropped = K.dropped + 1; K.trimmed = true end
+		end
+		for i = 1, n do WPTtable[i] = out[i] end
+		for i = n + 1, WPTlength do WPTtable[i] = nil end
+		WPTlength = n
+	end
+	-- sort the new records and merge them into WPTtable in its current order
+	function K.flush()
+		endApt()
+		if K.nnew == 0 then return end
+		local new, m = K.new, K.nnew
+		K.new, K.nnew = {}, 0
+		trim(m)
+		if WPTlength < 2 then values["sort"] = 0 end  -- an empty table takes the ident order KLN searches in
+		local key = values["sort"] == 1 and "name1" or "ident"
+		-- sort by "<key>\1<index>" strings: the C compare, no Lua call per comparison
+		local ks = {}
+		for i = 1, m do ks[i] = new[i][key] .. "\1" .. fmt("%07d", i) end
+		table.sort(ks)
+		local sorted = {}
+		for i = 1, m do sorted[i] = new[tonumber(sub(ks[i], -7))] end
+		new = sorted
+		-- merge from the tail in place: only the records after the first insertion point move
+		local n = WPTlength
+		local i, j, k = n, m, n + m
+		while j >= 1 do
+			local o = i >= 1 and WPTtable[i]
+			if o and new[j][key] < o[key] then
+				WPTtable[k] = o; i = i - 1
+			else
+				WPTtable[k] = new[j]; j = j - 1
+			end
+			k = k - 1
+		end
+		k = n + m
+		WPTlength = k
+		K.merged = K.merged + m
+	end
+	-- an answer arrived: fill in an ident search that had found nothing
+	function K.answered(id)
+		local p = K.pend[id]
+		if not p then return end
+		K.pend[id] = nil
+		if p.res["length"] ~= 0 or now() - p.t > 10 then return end
+		K.inRefresh = true
+		local ok, r2 = pcall(enterident, p.ident, p.types, p.name, p.character, 0, p.lat, p.lon)
+		K.inRefresh = false
+		if not ok or r2["length"] == 0 then return end
+		for k in pairs(p.res) do p.res[k] = nil end
+		for k, v in pairs(r2) do p.res[k] = v end
+		K.refreshed = (K.refreshed or 0) + 1
+	end
+	-- enterident just returned: ask the game's database for this ident prefix
+	function KLNDB_note(res, ident, types, name, character, prevnext, lat, lon)
+		local bus = _G.TU154_KLNBUS
+		if K.inRefresh or not bus or name ~= 0 or types == 4 then return end
+		local prefix = string.gsub(sub(ident or "", 1, character or 0), "[ %-_]+$", "")
+		if prefix == "" or find(prefix, "[^%w]") then return end
+		local ak = types .. "|" .. prefix
+		local t = now()
+		if K.asked[ak] and t - K.asked[ak] < 120 then
+			return
+		end
+		K.asked[ak] = t
+		K.reqid = K.reqid + 1
+		for k, q in pairs(K.pend) do if t - q.t > 10 then K.pend[k] = nil end end
+		K.pend[K.reqid] = { id = K.reqid, res = res, ident = ident, types = types, name = name, character = character,
+			lat = lat, lon = lon, t = t }
+		K.sent = K.sent + 1
+		bus.send("S|" .. K.reqid .. "|" .. types .. "|" .. prefix)
+	end
+	-- Per-type record lists for the nearest scans.
+	local byType, idxLen, idxMerged, idxT = { [0] = {}, {}, {} }, -1, -1, 0
+	local function index()
+		local t = now()
+		if idxLen == WPTlength and idxMerged == K.merged and t - idxT < 30 then return end
+		idxLen, idxMerged, idxT = WPTlength, K.merged, t
+		byType = { [0] = {}, {}, {} }
+		for i = 1, WPTlength do
+			local r = WPTtable[i]
+			local l = byType[r["types"]]
+			if l then l[#l + 1] = r end
+		end
+	end
+	function nearestlist(types)
+		index()
+		local list = byType[types] or {}
+		local table2 = {}
+		local dist1 = {9999, 9999, 9999, 9999, 9999, 9999, 9999, 9999, 9999}
+		for n = 1, #list do
+			local r = list[n]
+			local num2 = 1
+			if r["lat"] ~= "_" and r["lon"] ~= "_" then
+				local dist2 = distance(values["GPSlat"], values["GPSlon"], r["lat"], r["lon"])
+				while num2 <= 9 do
+					if dist2 < dist1[num2] then
+						if types == 0 then
+							local longestRWY = 0
+							local surf = 0
+							if r["USR"] == 0 then
+								longestRWY = RWYtable[r["ident"]][1]["length"]
+								if RWYtable[r["ident"]][1]["surf"] == "HRD" then
+									surf = 2
+								elseif RWYtable[r["ident"]][1]["surf"] ~= "   " then
+									surf = 1
+								end
+							else
+								if r["LRWY"] ~= "_____" then
+									longestRWY = tonumber(r["LRWY"])
+								end
+								if r["surface"] == "SFT" then
+									surf = 1
+								elseif r["surface"] == "HRD" then
+									surf = 2
+								end
+							end
+							if longestRWY >= values["RWYminlength"] and surf > values["RWYsurface"] then
+								table.insert(table2, num2, r)
+								table.insert(dist1, num2, dist2)
+							end
+							num2 = 10
+						else
+							table.insert(table2, num2, r)
+							table.insert(dist1, num2, dist2)
+							num2 = 10
+						end
+					end
+					num2 = num2 + 1
+				end
+			end
+		end
+		if types == 0 then
+			values["APTnearestlist"] = table2
+		elseif types == 1 then
+			values["VORnearestlist"] = table2
+		elseif types == 2 then
+			values["NDBnearestlist"] = table2
+		end
+	end
+	function closestVOR(lat, lon)
+		index()
+		local list = byType[1]
+		local table2 = {}
+		local dist = 99999
+		for n = 1, #list do
+			local r = list[n]
+			if r["lat"] ~= "_" and r["lon"] ~= "_" then
+				local dist2 = distance(lat, lon, r["lat"], r["lon"])
+				if dist2 < dist then
+					if r["range"] > 25 then
+						dist = dist2
+						table2 = table.copy(r)
+					end
+				end
+			end
+		end
+		-- none known (before the first answer, or no VOR over 25 nm in range): Felis' original returns {} here and its PRESENT POS pages then fail every frame on REFVOR.lat (X-Plane's database is never empty).
+		if next(table2) == nil then table2 = { ident = "     ", lat = "_", lon = "_", types = 1, range = 0 } end
+		return table2
+	end
+	-- every frame from update() (power: KLN powered 1/0): take what arrived, parse it within a line budget
+	function KLNDB_frame(power)
+		local bus = _G.TU154_KLNBUS
+		if not bus then return end
+		-- facilities near the aircraft (its sim position: a real KLN has its whole database before the first fix): at power-on, then after 60 nm (at most every 20 s); only while powered
+		local la, lo = get(LATin), get(LONin)
+		if power ~= 0 and type(la) == "number" and type(lo) == "number" and (la ~= 0 or lo ~= 0) then
+			local t = now()
+			local far = true
+			if K.rla then
+				local dx = (lo - K.rlo) * math.cos(math.rad(la))
+				if dx > 180 then dx = dx - 360 elseif dx < -180 then dx = dx + 360 end
+				local dy = la - K.rla
+				far = (dx * dx + dy * dy) * 3600 > 60 * 60
+			end
+			if far and t - K.rt > 20 then
+				local full = (K.rla == nil or K.trimmed) and "|1" or ""
+				K.trimmed = false
+				K.rla, K.rlo, K.rt = la, lo, t
+				K.sent = K.sent + 1
+				bus.send(fmt("P|%.5f|%.5f|%d", la, lo, K.radius) .. full)
+			end
+		end
+		for _ = 1, 16 do
+			local m = bus.poll()
+			if not m then break end
+			K.qn = K.qn + 1; K.q[K.qn] = m
+		end
+		local budget = 800
+		while budget > 0 do
+			if not K.msg then
+				if K.qi > K.qn then break end
+				K.msg = K.q[K.qi]; K.q[K.qi] = nil; K.qi = K.qi + 1; K.pos = 1
+			end
+			local e = find(K.msg, "\n", K.pos, true)
+			local l = e and sub(K.msg, K.pos, e - 1) or sub(K.msg, K.pos)
+			if e then K.pos = e + 1 else K.msg = nil end
+			if l ~= "" then line(l) end
+			budget = budget - 1
+		end
+		if K.nnew >= 20000 then K.flush() end  -- normally at the end of an answer (E line)
+		if power ~= 0 and values then
+			local s = values["SIDSTAR"]
+			if s and s["SID"] and s["SID"]["num"] == 0 and s["STAR"]["num"] == 0 and s["APP"]["num"] == 0 then
+				local id = string.gsub(s["ident"] or "", " +$", "")
+				if #id >= 2 and not K.procs[id] and find(id, "^[%w]+$") then
+					local t = now()
+					if not K.procAsk[id] or t - K.procAsk[id] > 8 then
+						K.procAsk[id] = nil
+						s["ident"] = "     "
+					end
+				end
+			end
+		end
+	end
+	local PAGENAME = { [0] = "APT", "VOR", "NDB", "INT", "SUP" }
+	local WPTpage0 = WPTpage
+	function WPTpage(types, mode, subpage)
+		if mode == 0 and PAGENAME[types] then
+			local key = PAGENAME[types] .. "page"
+			local p = values[key]
+			if p == nil or p[1] == nil then
+				if WPTlength < 1 or WPTtable[1] == nil then return subpage end
+				values[key] = {}
+				values[key][1] = WPTtable[1]
+				values[key]["num"] = 1
+				nextWPT(values[key], types, 1)
+				if values[key][1] == nil then return subpage end
+			end
+		end
+		return WPTpage0(types, mode, subpage)
+	end
 end

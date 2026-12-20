@@ -109,6 +109,8 @@ class Tu154Efb extends BaseInstrument {
       ["CREW_VO", "TU_sounds_enable_crew_vo"],
       ["AUTOFE", "TU_autofe_master"],
       ["RAND_FAIL", "TU_failures_failures_enabled"],
+      ["OP_LIMITS", "TU_port_op_limits_enabled"],
+      ["WEAR_OIL", "TU_port_wear_enabled"],
       ["NVU_GPS_OFF", "TU_EFB_NVU_GPS_OFF"]
     ];
     var restored = false;
@@ -147,6 +149,8 @@ class Tu154Efb extends BaseInstrument {
     this.saveGlobalPref("CREW_VO", this.getL("TU_sounds_enable_crew_vo") >= 0.5 ? "1" : "0");
     this.saveGlobalPref("AUTOFE", this.getL("TU_autofe_master") >= 0.5 ? "1" : "0");
     this.saveGlobalPref("RAND_FAIL", this.getL("TU_failures_failures_enabled") >= 0.5 ? "1" : "0");
+    this.saveGlobalPref("OP_LIMITS", this.getL("TU_port_op_limits_enabled") >= 0.5 ? "1" : "0");
+    this.saveGlobalPref("WEAR_OIL", this.getL("TU_port_wear_enabled") >= 0.5 ? "1" : "0");
     this.saveGlobalPref("NVU_GPS_OFF", this.getL("TU_EFB_NVU_GPS_OFF") >= 0.5 ? "1" : "0");
     this.setL("TU_save_state", 1);
   }
