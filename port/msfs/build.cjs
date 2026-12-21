@@ -30,6 +30,9 @@ const {
 const { addWingVapourNodes, buildWingVapourXml } = require(path.join(ROOT, "port", "msfs", "tools", "inject_wingvapour.cjs"));
 const { addSurgeVfxNodes, buildSurgeVfxXml, GUID_SURGE_FLAME } = require(path.join(ROOT, "port", "msfs", "tools", "inject_surge_vfx.cjs"));
 const { addHeatVfxNodes, buildHeatVfxXml } = require(path.join(ROOT, "port", "msfs", "tools", "inject_heat_vfx.cjs"));
+const { addLightNodes, bindLightdefs } = require(path.join(ROOT, "port", "msfs", "tools", "inject_light_nodes.cjs"));
+// lights on animated parts (nav / wing-tip white on the flexing wing, taxi on the nose strut): set in main, read by writeConfigs
+let LIGHT_NODES = {};
 const {
   injectCockpitPbr,
   getCockpitPbrRawTextureSpec,
@@ -2073,6 +2076,8 @@ function writeConfigs() {
     "attach_offset = 0,0,0",
     "attach_pbh = 0,0,0",
     "attach_scale = 1.0",
+    'behavior_parameter.0 = "CIRCUIT_ID,11"',
+    'behavior_parameter.1 = "INSTRUMENT_ID,1"',
     "always_execute_associate_js = 1",
     "always_execute_model_behavior = 1",
     "alias = UNS1",
@@ -2179,7 +2184,7 @@ function writeConfigs() {
   ].join("\n"));
   const wasmSnippet = fs.readFileSync(path.join(SYS_RT, "systems_cfg_wasm_system.txt"), "utf8").trim();
   let lightIdx = 0;
-  const lightsRaw = (fs.readFileSync(path.join(LIGHTS_DIR, "lights_systems_cfg.txt"), "utf8") + "\n" +
+  const lightsRaw = (bindLightdefs(fs.readFileSync(path.join(LIGHTS_DIR, "lights_systems_cfg.txt"), "utf8"), LIGHT_NODES) + "\n" +
     fs.readFileSync(path.join(LIGHTS_DIR, "lights_cockpit_cfg.txt"), "utf8"))
     .split(/\r?\n/)
     .filter(l => !l.trim().startsWith(";"))
@@ -2515,7 +2520,7 @@ function writeLayoutAndManifest() {
     export_type: "Community",
     builder: "Microsoft Flight Simulator 2024",
     package_order_hint: "CUSTOM_SIMOBJECTS",
-    package_version: "1.0.4",
+    package_version: "1.0.5",
     minimum_game_version: "1.9.21",
     release_notes: { neutral: { LastUpdate: "", OlderHistory: "" } },
     total_package_size: String(totalBytes).padStart(20, "0"),
@@ -2550,6 +2555,7 @@ async function main() {
   const aux3d = injectAuxIntoExteriorGltf(ext.gl, gpu3d.bin);
   const gnd3d = injectGroundIntoExteriorGltf(ext.gl, aux3d.bin);
   const extPbr = injectExteriorPbr(ext.gl);
+  LIGHT_NODES = addLightNodes(ext.gl, gnd3d.bin, fs.readFileSync(path.join(LIGHTS_DIR, "lights_systems_cfg.txt"), "utf8"));
   assertSharedVertexStretch(ext.gl, "TU154_LOD0");
   fs.writeFileSync(path.join(COMMON, "model", "TU154_LOD0.gltf"), JSON.stringify(ext.gl));
   fs.writeFileSync(path.join(COMMON, "model", "TU154_LOD0.bin"), gnd3d.bin);

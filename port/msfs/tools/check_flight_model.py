@@ -121,11 +121,10 @@ def main():
     exp_pitch = math.degrees(math.atan2(abs(pts["main_L"][2]) - abs(pts["nose"][2]), pts["nose"][0] - pts["main_L"][0]))
     if abs(spitch - exp_pitch) > 0.15:
         errs.append(f"static_pitch {spitch:.2f} deg != gear geometry {exp_pitch:.2f} deg")
-    # static_cg_height = the empty CG's height above the ground when parked (SDK: CG altitude at rest), not the datum's
-    cg_z = float(wb["empty_weight_CG_position"].split(",")[2])
-    exp_cgh = cg_z - pts["main_L"][2]
+    # static_cg_height = height of model origin / datum (0,0,0) above parked main tires (used by MSFS 2024 Hangar/Configure)
+    exp_cgh = -pts["main_L"][2]
     if abs(scgh - exp_cgh) > 0.10:
-        errs.append(f"static_cg_height {scgh:.2f} ft != empty CG height above parked mains {exp_cgh:.2f} ft")
+        errs.append(f"static_cg_height {scgh:.2f} ft != datum height above parked mains {exp_cgh:.2f} ft")
     fs = fm["FUEL_SYSTEM"]
     if fs.get("Version") != "Latest":
         errs.append("FUEL_SYSTEM Version must be Latest")
